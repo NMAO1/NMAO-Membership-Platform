@@ -17781,8 +17781,13 @@ async function checkoutPOS_newCard(){
     var mount=document.getElementById('posCardElement'); mount.innerHTML='';
     _posCard.mount('#posCardElement');
     var amt='$'+_posChargeAmt.toFixed(2);
-    document.getElementById('posNewCardAmount').textContent=amt;
-    document.getElementById('posNewCardBtnAmt').textContent=amt;
+    var _na=document.getElementById('posNewCardAmount'); if(_na) _na.textContent=amt;
+    // §POS-NEWCARD-BTN-HEAL — confirmPOSNewCard replaces the charge button's innerHTML while charging,
+    // which DESTROYS the nested #posNewCardBtnAmt span. If a prior sale left it gone, rebuild it here so
+    // a 2nd "Charge New Card" never null-throws "Cannot set properties of null (setting 'textContent')".
+    var _nb=document.getElementById('posNewCardBtnAmt');
+    if(_nb){ _nb.textContent=amt; }
+    else { var _cb=document.getElementById('posNewCardChargeBtn'); if(_cb) _cb.innerHTML='<i class="fa-solid fa-lock" style="margin-right:0.5rem"></i>Charge <span id="posNewCardBtnAmt">'+amt+'</span>'; }
     var m=document.getElementById('posNewCardMsg'); m.textContent=''; m.className='form-msg';
     var b=document.getElementById('posNewCardChargeBtn'); b.disabled=false;
     setMsg('posMsg','','');
@@ -17809,6 +17814,7 @@ async function confirmPOSNewCard(){
       var amtDone=_posChargeAmt;
       var _who = posSelectedStudentName || 'member';
       setTimeout(function(){
+        btn.innerHTML=_h; btn.disabled=false;   // §POS-NEWCARD-BTN-HEAL — restore button so #posNewCardBtnAmt survives for the next new-card sale
         closePOSNewCard();
         clearPOSCart(); loadRevenue();
         posShowResult(true, 'Paid $'+amtDone.toFixed(2), 'Charged new card · ' + _who);
