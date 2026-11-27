@@ -2,7 +2,7 @@
    Lives at the site ROOT so its scope ("/") can control /portal.html (Member)
    and /dashboard.html (Staff). A fetch handler is required for PWA installability
    (Play/TWA packaging via PWABuilder). Bump CACHE to force clients to update. */
-const CACHE = 'nmao-pwa-v1';
+const CACHE = 'nmao-pwa-v2';
 
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 

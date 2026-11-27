@@ -17778,7 +17778,9 @@ async function checkoutPOS_newCard(){
     _posStripe=Stripe(data.publishable_key,{stripeAccount:data.account_id});
     _posElements=_posStripe.elements();
     _posCard=_posElements.create('card',{style:{base:{color:'#F5F0E8',fontFamily:'Lato, sans-serif',fontSize:'15px','::placeholder':{color:'#7A7060'}},invalid:{color:'#E07070'}}});
-    var mount=document.getElementById('posCardElement'); mount.innerHTML='';
+    var mount=document.getElementById('posCardElement');
+    if(!mount){ setMsg('posMsg','Card entry is unavailable — please refresh the page (Cmd/Ctrl+Shift+R) and try again.','error'); return; }
+    mount.innerHTML='';
     _posCard.mount('#posCardElement');
     var amt='$'+_posChargeAmt.toFixed(2);
     var _na=document.getElementById('posNewCardAmount'); if(_na) _na.textContent=amt;
@@ -17788,10 +17790,10 @@ async function checkoutPOS_newCard(){
     var _nb=document.getElementById('posNewCardBtnAmt');
     if(_nb){ _nb.textContent=amt; }
     else { var _cb=document.getElementById('posNewCardChargeBtn'); if(_cb) _cb.innerHTML='<i class="fa-solid fa-lock" style="margin-right:0.5rem"></i>Charge <span id="posNewCardBtnAmt">'+amt+'</span>'; }
-    var m=document.getElementById('posNewCardMsg'); m.textContent=''; m.className='form-msg';
-    var b=document.getElementById('posNewCardChargeBtn'); b.disabled=false;
+    var m=document.getElementById('posNewCardMsg'); if(m){ m.textContent=''; m.className='form-msg'; }
+    var b=document.getElementById('posNewCardChargeBtn'); if(b) b.disabled=false;
     setMsg('posMsg','','');
-    document.getElementById('posNewCardModal').classList.add('active');
+    var _mdl=document.getElementById('posNewCardModal'); if(_mdl) _mdl.classList.add('active');
   }catch(e){ setMsg('posMsg', e.message||'Could not start card charge.','error'); }
 }
 function closePOSNewCard(){
