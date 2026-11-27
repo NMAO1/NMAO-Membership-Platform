@@ -22665,5 +22665,45 @@ button:disabled,.btn:disabled,.btn-sm:disabled,.panel-action:disabled{ opacity: 
 .sk-label{ height:0.78rem; width:72%; }
 
 </style>
+<script>
+/* §LIVE-VERSION-CHECK — a long-open dashboard tab should never keep silently running stale code after a
+   deploy. We HEAD our own HTML (HEAD bypasses the service worker's GET-only cache, so it always reflects
+   the live server) and, if its ETag/Last-Modified changes from what we booted with, offer a one-click
+   Refresh. We NEVER auto-reload (could interrupt a charge) and stay quiet while any modal is open. */
+(function(){
+  var BOOT=null, shown=false;
+  function live(){
+    return fetch(location.pathname+'?_v='+Date.now(),{method:'HEAD',cache:'no-store'})
+      .then(function(r){ return (r&&r.ok) ? (r.headers.get('etag')||r.headers.get('last-modified')||null) : null; })
+      .catch(function(){ return null; });
+  }
+  function anyModalOpen(){ try{ return !!document.querySelector('.modal-overlay.active, .modal.active, #posResultOverlay[style*="flex"]'); }catch(e){ return false; } }
+  function showBar(){
+    if(shown || document.getElementById('nmaoUpdateBar')) { shown=true; return; }
+    shown=true;
+    var bar=document.createElement('div'); bar.id='nmaoUpdateBar';
+    bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:2147483000;background:#15203A;color:#EDF2F7;border:1px solid #E6B93F;border-radius:12px;padding:0.75rem 1rem;font-family:Lato,Arial,sans-serif;font-size:0.92rem;display:flex;gap:0.85rem;align-items:center;box-shadow:0 10px 34px rgba(0,0,0,0.5);max-width:92vw';
+    var txt=document.createElement('span'); txt.textContent='A newer version of the dashboard is ready.'; bar.appendChild(txt);
+    var ref=document.createElement('button'); ref.textContent='Refresh';
+    ref.style.cssText='background:#E6B93F;color:#1A1403;border:none;border-radius:8px;padding:0.42rem 0.95rem;font-weight:700;cursor:pointer;font-family:inherit;font-size:inherit';
+    ref.onclick=function(){ try{ location.reload(); }catch(e){ location.href=location.pathname; } };
+    var later=document.createElement('button'); later.textContent='Later';
+    later.style.cssText='background:transparent;color:#A9B4CD;border:1px solid #2C3A59;border-radius:8px;padding:0.42rem 0.8rem;cursor:pointer;font-family:inherit;font-size:inherit';
+    later.onclick=function(){ var e=document.getElementById('nmaoUpdateBar'); if(e)e.remove(); };
+    bar.appendChild(ref); bar.appendChild(later); document.body.appendChild(bar);
+  }
+  function check(){
+    live().then(function(v){
+      if(!v) return;                 // offline / blocked — ignore
+      if(BOOT===null){ BOOT=v; return; }   // establish baseline on first run
+      if(v!==BOOT && !shown && !anyModalOpen()) showBar();   // new deploy detected; wait out any open charge
+    });
+  }
+  check();
+  setInterval(check, 5*60*1000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
+  window.addEventListener('focus', check);
+})();
+</script>
 </body>
 </html>
