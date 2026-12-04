@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="nmao_logo.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700;800&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <style>
   /* ── Self-contained styles for new sections (independent of styles.css) ── */
@@ -36,7 +36,7 @@
     text-transform:uppercase;color:#C9A84C;font-weight:700;margin-bottom:1rem;
   }
   .price-solo .ps-amount{
-    font-family:'Libre Baskerville',serif;color:#F5F0E8;line-height:1;
+    font-family:'Fraunces',serif;color:#F5F0E8;line-height:1;
     margin-bottom:0.4rem;
   }
   .price-solo .ps-amount .ps-d{font-size:1.6rem;vertical-align:top;color:#9A8F80;}
@@ -55,7 +55,7 @@
     text-transform:uppercase;color:#C9A84C;font-weight:700;margin-bottom:0.2rem;
   }
   .price-solo .ps-accred .amt{
-    font-family:'Libre Baskerville',serif;font-size:1.5rem;color:#F5F0E8;font-weight:700;line-height:1;
+    font-family:'Fraunces',serif;font-size:1.5rem;color:#F5F0E8;font-weight:700;line-height:1;
   }
   .price-solo .ps-accred .amt span{font-size:0.8rem;color:#9A8F80;font-weight:400;}
   .price-solo .ps-accred .amt .strike{text-decoration:line-through;color:#9A8F80;font-weight:400;font-size:1.05rem;margin-right:0.4rem;}
@@ -71,7 +71,7 @@
   .ps-features li::before{content:"\25C8";position:absolute;left:0;color:#C9A84C;font-size:0.85rem;}
   .ps-cta{
     display:inline-block;background:#C9A84C;color:#0A0A0A;border:none;cursor:pointer;
-    font-family:'Libre Baskerville',serif;font-size:0.82rem;letter-spacing:0.14em;
+    font-family:'Fraunces',serif;font-size:0.82rem;letter-spacing:0.14em;
     text-transform:uppercase;font-weight:700;padding:1rem 2.5rem;transition:opacity 0.2s;
   }
   .ps-cta:hover{opacity:0.88;}
@@ -84,7 +84,7 @@
   .faq-q{
     width:100%;text-align:left;background:none;border:none;cursor:pointer;
     padding:1.35rem 1.6rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;
-    font-family:'Libre Baskerville',serif;font-size:1.02rem;color:#F5F0E8;font-weight:700;line-height:1.35;
+    font-family:'Fraunces',serif;font-size:1.02rem;color:#F5F0E8;font-weight:700;line-height:1.35;
   }
   .faq-q:hover{color:#C9A84C;}
   .faq-mark{flex-shrink:0;color:#C9A84C;font-size:1.2rem;transition:transform 0.25s ease;font-family:'Lato',sans-serif;}
@@ -96,13 +96,40 @@
   /* Signup reassurance microcopy */
   .signup-reassure{text-align:center;font-size:0.72rem;color:#9A8F80;margin-top:0.85rem;letter-spacing:0.03em;}
   .signup-reassure b{color:#C9A84C;font-weight:700;}
+
+  /* ───────── NMAO premium reskin — navy + crest + cinematic hero (landing only) ───────── */
+  :root{
+    --black:#0b0f1e; --near:#111730; --card:#151c34; --border:#28304e; --border2:#2a335a;
+    --surface:#151c34; --surface2:#1a2340;
+    --white:#eef1f8; --muted:#727b99; --muted2:#9aa3bd;
+    --font-display:'Fraunces',Georgia,serif;
+    --font-ui:'Inter',system-ui,-apple-system,sans-serif;
+  }
+  body{font-family:var(--font-ui)}  /* clean sans body; serif reserved for headlines */
+  .hero-sub{font-style:normal}
+  .nav-logo img{height:26px;width:auto;vertical-align:-7px;margin-right:9px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+  #hero{position:relative;overflow:hidden;min-height:clamp(620px,90vh,880px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(var(--nav-height) + 40px) 5vw 64px}
+  #hero .hero-bg{display:none}
+  .hero-ring{display:none!important}
+  #hero .hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 36%;
+    filter:grayscale(1) contrast(1.07) brightness(.6);transform-origin:center;animation:kb 26s ease-in-out infinite alternate;z-index:0}
+  @keyframes kb{from{transform:scale(1.05)}to{transform:scale(1.17)}}
+  @media(prefers-reduced-motion:reduce){ #hero .hero-photo{animation:none} }
+  #hero .hero-tint{position:absolute;inset:0;z-index:1;mix-blend-mode:screen;opacity:.26;background:linear-gradient(130deg,var(--gold-lt),transparent 58%)}
+  #hero .hero-scrim{position:absolute;inset:0;z-index:1;background:
+    radial-gradient(58% 48% at 50% 38%,rgba(201,168,76,.13),transparent 68%),
+    linear-gradient(180deg,rgba(11,15,30,.8),rgba(11,15,30,.5) 42%,rgba(11,15,30,.96))}
+  #hero .hero-crest,#hero .hero-tag,#hero .hero-title,#hero .hero-sub,#hero .hero-ctas,#hero .trust-line,#hero .hero-stats{position:relative;z-index:2}
+  #hero .hero-crest{width:152px;height:auto;margin:0 auto 16px;filter:drop-shadow(0 16px 34px rgba(0,0,0,.72));animation:sealFloat 5.5s ease-in-out infinite}
+  @keyframes sealFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @media(prefers-reduced-motion:reduce){ #hero .hero-crest{animation:none} }
 </style>
 </head>
 <body>
 
 <!-- NAV -->
 <nav>
-  <div class="nav-logo">NMAO <span>Platform</span></div>
+  <div class="nav-logo"><img src="nmao-crest.png" alt="">NMAO <span>Platform</span></div>
   <ul class="nav-links">
     <li><a href="#ecosystem">Ecosystem</a></li>
     <li><a href="#features">Features</a></li>
@@ -114,8 +141,11 @@
 
 <!-- HERO -->
 <section id="hero">
+  <img class="hero-photo" src="hero-band.jpg" alt="" aria-hidden="true">
+  <span class="hero-tint"></span><span class="hero-scrim"></span>
   <div class="hero-bg"></div>
   <div class="hero-ring"></div>
+  <img class="hero-crest" src="nmao-crest.png" alt="NMAO crest">
   <p class="hero-tag" style="font-size:1.5rem;letter-spacing:0.05em;">Built by Martial Artists, For Martial Artists</p>
   <h1 class="hero-title">Save Money.<br><em>Save Time.</em></h1>
   <p class="hero-sub">The membership management software built exclusively for martial arts schools. About half the price of the incumbents, twice the focus on what actually matters.</p>
@@ -127,7 +157,7 @@
 <div class="hero-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1.5rem;max-width:900px;margin:3rem auto 0;">
 
     <div style="text-align:left;padding:2rem;border:1px solid rgba(201,168,76,0.3);background:linear-gradient(180deg,rgba(201,168,76,0.05),rgba(201,168,76,0.01));">
-      <div style="font-size:1.85rem;color:#C9A84C;font-family:'Libre Baskerville',serif;margin-bottom:0.7rem;line-height:1;">&#9672; Save Money</div>
+      <div style="font-size:1.85rem;color:#C9A84C;font-family:'Fraunces',serif;margin-bottom:0.7rem;line-height:1;">&#9672; Save Money</div>
       <div style="font-size:0.95rem;color:#F5F0E8;line-height:1.5;margin-bottom:1.1rem;font-weight:600;">Half the price of the big platforms. Transparent fees. Built-in everything.</div>
       <ul style="list-style:none;padding:0;margin:0;color:#C2B7A8;font-size:0.85rem;line-height:1.55;">
         <li style="padding:0.35rem 0 0.35rem 1rem;position:relative;"><span style="position:absolute;left:0;color:#C9A84C;">&#9642;</span>About half the price of Mindbody, Zen Planner, and Pike13</li>
@@ -138,7 +168,7 @@
     </div>
 
     <div style="text-align:left;padding:2rem;border:1px solid rgba(201,168,76,0.3);background:linear-gradient(180deg,rgba(201,168,76,0.05),rgba(201,168,76,0.01));">
-      <div style="font-size:1.85rem;color:#C9A84C;font-family:'Libre Baskerville',serif;margin-bottom:0.7rem;line-height:1;">&#9671; Save Time</div>
+      <div style="font-size:1.85rem;color:#C9A84C;font-family:'Fraunces',serif;margin-bottom:0.7rem;line-height:1;">&#9671; Save Time</div>
       <div style="font-size:0.95rem;color:#F5F0E8;line-height:1.5;margin-bottom:1.1rem;font-weight:600;">Run the school. Skip the busywork.</div>
       <ul style="list-style:none;padding:0;margin:0;color:#C2B7A8;font-size:0.85rem;line-height:1.55;">
         <li style="padding:0.35rem 0 0.35rem 1rem;position:relative;"><span style="position:absolute;left:0;color:#C9A84C;">&#9642;</span>Self-serve kiosk check-in &mdash; your front desk gets its time back</li>
@@ -161,111 +191,120 @@
     .feat-v2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem;max-width:1200px;margin:4rem auto 0;padding:0 1.5rem;}
     .feat-v2-card{background:linear-gradient(180deg,rgba(201,168,76,0.04),rgba(201,168,76,0.01));border:1px solid rgba(201,168,76,0.18);padding:2rem 1.85rem;display:flex;flex-direction:column;transition:transform 0.25s ease,border-color 0.25s ease,box-shadow 0.25s ease;}
     .feat-v2-card:hover{border-color:rgba(201,168,76,0.45);transform:translateY(-3px);box-shadow:0 12px 32px rgba(201,168,76,0.08);}
-    .feat-v2-icon{font-size:1.85rem;color:#C9A84C;font-family:'Libre Baskerville',serif;margin-bottom:1.1rem;line-height:1;}
-    .feat-v2-title{font-family:'Libre Baskerville',serif;font-size:1.3rem;color:#F5F0E8;margin:0 0 0.75rem;font-weight:700;line-height:1.25;}
+    .feat-v2-icon{font-size:1.85rem;color:#C9A84C;font-family:'Fraunces',serif;margin-bottom:1.1rem;line-height:1;}
+    .feat-v2-title{font-family:'Fraunces',serif;font-size:1.3rem;color:#F5F0E8;margin:0 0 0.75rem;font-weight:700;line-height:1.25;}
     .feat-v2-tagline{color:#9A8F80;font-size:0.9rem;line-height:1.6;margin:0 0 1.25rem;padding-bottom:1.25rem;border-bottom:1px solid rgba(201,168,76,0.12);}
     .feat-v2-bullets{list-style:none;padding:0;margin:0;color:#C2B7A8;font-size:0.82rem;line-height:1.55;}
     .feat-v2-bullets li{padding:0.3rem 0 0.3rem 1.05rem;position:relative;}
-    .feat-v2-bullets li::before{content:"\25AA";position:absolute;left:0;color:#C9A84C;font-size:0.85rem;line-height:1.6;}
+    .feat-v2-bullets li::before{content:"\2713";position:absolute;left:0;top:0.02rem;color:#C9A84C;font-size:0.8rem;font-weight:700;line-height:1.7;}
+    .feat-book-cta{text-align:center;max-width:1200px;margin:3rem auto 0;padding:0 1.5rem;}
+    .feat-book-btn{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--font-ui);font-size:0.8rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#161200;background:linear-gradient(160deg,var(--gold-lt),var(--gold) 60%,var(--gold-dk));padding:1rem 2.4rem;transition:transform .15s,box-shadow .15s;box-shadow:0 10px 26px rgba(201,168,76,.22);}
+    .feat-book-btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(201,168,76,.3);}
+    .feat-book-sub{color:var(--muted2);font-size:0.82rem;margin:0.9rem 0 0;}
   </style>
 
   <div class="feat-v2-grid">
     <div class="feat-v2-card">
-      <div class="feat-v2-icon">&#9672;</div>
+      <div class="feat-v2-icon">&#9671;</div>
       <h3 class="feat-v2-title">All-In-One Command Center</h3>
-      <p class="feat-v2-tagline">Members, classes, revenue, and tomorrow's schedule &mdash; your morning briefing on one screen.</p>
+      <p class="feat-v2-tagline">Your whole school on one screen the moment you log in &mdash; members, classes, revenue, and tomorrow&rsquo;s schedule.</p>
       <ul class="feat-v2-bullets">
-        <li>Live KPIs: members, leads, sessions, revenue</li>
-        <li>Week-at-a-glance class calendar with enrollments</li>
-        <li>Today, yesterday, and month-to-date revenue</li>
-        <li>Membership alerts: paused, expiring, attendance gaps</li>
-        <li>Belt Progressions and Belt Tests built in</li>
-      </ul>
-    </div>
-    <div class="feat-v2-card">
-      <div class="feat-v2-icon">&#9670;</div>
-      <h3 class="feat-v2-title">Self-Serve Check-In Kiosk</h3>
-      <p class="feat-v2-tagline">Students check themselves in. Your front desk gets its time back.</p>
-      <ul class="feat-v2-bullets">
-        <li>Type-to-find with autocomplete from your roster</li>
-        <li>Family check-in for siblings &mdash; one tap each</li>
-        <li>Auto-deducts from session packs on check-in</li>
-        <li>Belt-color celebration screens for milestones</li>
-        <li>Runs on iPad, tablet, or any browser &mdash; no install</li>
+        <li>Members, leads, classes, and revenue at a glance</li>
+        <li>A week-at-a-glance class calendar</li>
+        <li>Revenue by day, week, and month</li>
+        <li>Alerts for paused, expiring, and absent members</li>
+        <li>Belt progressions and testing built in</li>
       </ul>
     </div>
     <div class="feat-v2-card">
       <div class="feat-v2-icon">&#9671;</div>
-      <h3 class="feat-v2-title">Member Portal (Per School)</h3>
-      <p class="feat-v2-tagline">Every school gets a branded portal &mdash; students see what's theirs, families see their kids.</p>
+      <h3 class="feat-v2-title">Self-Serve Check-In Kiosk</h3>
+      <p class="feat-v2-tagline">Students check themselves in &mdash; and your front desk gets its time back.</p>
       <ul class="feat-v2-bullets">
-        <li>Schedule view with one-tap RSVP to classes</li>
-        <li>Belt progress with attached YouTube curriculum</li>
-        <li>Session pack balances and renewal flow</li>
-        <li>Family view for parents managing multiple kids</li>
-        <li>School-branded &mdash; your colors, your logo</li>
+        <li>Fast search from your student roster</li>
+        <li>Family check-in &mdash; one tap per child</li>
+        <li>Session packs deduct automatically on check-in</li>
+        <li>Celebration screens for belt milestones</li>
+        <li>Runs on any iPad, tablet, or browser &mdash; no install</li>
       </ul>
     </div>
     <div class="feat-v2-card">
-      <div class="feat-v2-icon">&#9672;</div>
-      <h3 class="feat-v2-title">Staff Portal &amp; Instructor Tools</h3>
-      <p class="feat-v2-tagline">Built for the mat &mdash; instructors take attendance, see today's class, and reach students from one screen.</p>
+      <div class="feat-v2-icon">&#9671;</div>
+      <h3 class="feat-v2-title">Member Portal, Per School</h3>
+      <p class="feat-v2-tagline">Every school gets a branded portal &mdash; students see what&rsquo;s theirs, and families see their kids.</p>
       <ul class="feat-v2-bullets">
-        <li>Take attendance with auto session-pack deduction</li>
-        <li>Today's class rosters with belt-rank flags</li>
+        <li>Class schedule with one-tap RSVP</li>
+        <li>Belt progress with video curriculum attached</li>
+        <li>Session balances and easy renewals</li>
+        <li>A family view for parents with multiple kids</li>
+        <li>Your colors and logo &mdash; fully branded</li>
+      </ul>
+    </div>
+    <div class="feat-v2-card">
+      <div class="feat-v2-icon">&#9671;</div>
+      <h3 class="feat-v2-title">Staff Portal &amp; Instructor Tools</h3>
+      <p class="feat-v2-tagline">Built for the mat &mdash; take attendance, see today&rsquo;s classes, and reach students from one screen.</p>
+      <ul class="feat-v2-bullets">
+        <li>Take attendance with automatic pack deduction</li>
+        <li>Today&rsquo;s rosters with belt-rank flags</li>
         <li>Mark walk-ins and no-shows in one tap</li>
         <li>Per-instructor performance and payroll estimate</li>
-        <li>Mobile-first &mdash; works on phones in the studio</li>
+        <li>Works on any phone, right in the studio</li>
       </ul>
     </div>
     <div class="feat-v2-card">
       <div class="feat-v2-icon">&#9671;</div>
       <h3 class="feat-v2-title">Lead Pipeline &amp; Public Signup</h3>
-      <p class="feat-v2-tagline">A branded prospect-to-student funnel without the marketing-tech stack.</p>
+      <p class="feat-v2-tagline">A branded path from prospect to student &mdash; with no separate marketing tools to wire up.</p>
       <ul class="feat-v2-bullets">
-        <li>Public signup page on your school's URL</li>
-        <li>YouTube highlight reel, testimonial, and stats above the fold</li>
-        <li>Program-interest dropdown &mdash; leads arrive pre-segmented</li>
-        <li>Pipeline stages: New &rarr; Contacted &rarr; Trial &rarr; Converted</li>
-        <li>Follow-up automations included &mdash; no Mailchimp wiring</li>
+        <li>A public signup page on your school&rsquo;s web address</li>
+        <li>A highlight video, a testimonial, and your stats up top</li>
+        <li>Leads arrive sorted by the program they want</li>
+        <li>Clear stages: New, Contacted, Trial, Converted</li>
+        <li>Follow-up reminders built in</li>
       </ul>
     </div>
     <div class="feat-v2-card">
-      <div class="feat-v2-icon">&#9672;</div>
-      <h3 class="feat-v2-title">Communications That Send</h3>
-      <p class="feat-v2-tagline">SMS, email, automations, and portal invites &mdash; one inbox, one outbox.</p>
+      <div class="feat-v2-icon">&#9671;</div>
+      <h3 class="feat-v2-title">Messaging, All in One Place</h3>
+      <p class="feat-v2-tagline">Texts, email, automations, and portal invites &mdash; one inbox, one outbox.</p>
       <ul class="feat-v2-bullets">
-        <li>Two-way SMS thread per student, families merged</li>
-        <li>Broadcast templates: birthdays, promotions, renewals, belt tests</li>
-        <li>Triggered automations for expiring memberships and missed classes</li>
-        <li>Bulk magic-link portal invites for self-service</li>
-        <li>Audience filtering by program, status, and tag</li>
+        <li>Two-way texting per student, with families merged</li>
+        <li>Templates for birthdays, promotions, renewals, and tests</li>
+        <li>Automatic reminders for expiring plans and missed classes</li>
+        <li>Send portal invites in bulk, one secure link each</li>
+        <li>Choose who you reach by program, status, or tag</li>
       </ul>
     </div>
     <div class="feat-v2-card">
-      <div class="feat-v2-icon">&#9670;</div>
+      <div class="feat-v2-icon">&#9671;</div>
       <h3 class="feat-v2-title">Analytics &amp; Reports</h3>
-      <p class="feat-v2-tagline">The numbers that actually move a martial arts school &mdash; not generic SaaS dashboards.</p>
+      <p class="feat-v2-tagline">The numbers that actually move a martial arts school.</p>
       <ul class="feat-v2-bullets">
-        <li>Lead funnel with conversion rates at every stage</li>
-        <li>Instructor comparison: classes, sessions, estimated payroll</li>
-        <li>13 canned reports including Retention Risk and Class Utilization</li>
-        <li>6-month revenue trend with monthly granularity</li>
-        <li>One-click CSV export for taxes and accountants</li>
+        <li>A lead funnel with conversion at every stage</li>
+        <li>Instructor comparison: classes, sessions, payroll</li>
+        <li>13 built-in reports, including Retention Risk</li>
+        <li>A six-month revenue trend, month by month</li>
+        <li>One-click CSV export for your accountant</li>
       </ul>
     </div>
     <div class="feat-v2-card">
       <div class="feat-v2-icon">&#9671;</div>
       <h3 class="feat-v2-title">Belt Progressions &amp; Curriculum</h3>
-      <p class="feat-v2-tagline">Track ranks, attach video curriculum per belt, and run testing events from one place.</p>
+      <p class="feat-v2-tagline">Track ranks, attach a video curriculum to each belt, and run testing from one place.</p>
       <ul class="feat-v2-bullets">
-        <li>Build any belt system: kids, adults, kickboxing, BJJ stripes</li>
-        <li>YouTube video curriculum attached per belt level</li>
-        <li>"Eligible to Promote" auto-detection by attendance and time</li>
-        <li>Belt test events with rosters and pass/fail tracking</li>
-        <li>Promotion history per student &mdash; never lose a record</li>
+        <li>Build any belt system &mdash; kids, adults, BJJ stripes</li>
+        <li>Video curriculum attached to every belt level</li>
+        <li>Auto-flags students who are eligible to promote</li>
+        <li>Belt-test events with rosters and pass/fail tracking</li>
+        <li>A full promotion history for every student</li>
       </ul>
     </div>
+  </div>
+
+  <div class="feat-book-cta">
+    <a class="feat-book-btn" href="NMAO-Features-and-Functions.pdf" target="_blank" rel="noopener">Read the full Features &amp; Functions guide &rarr;</a>
+    <p class="feat-book-sub">A page-by-page walkthrough of everything the platform does.</p>
   </div>
 </section>
 
@@ -279,10 +318,10 @@
   <div style="max-width:820px;margin:0 auto 2.5rem;background:linear-gradient(135deg,rgba(201,168,76,0.12),rgba(201,168,76,0.04));border:1px solid rgba(201,168,76,0.45);border-left:4px solid #C9A84C;padding:1.5rem 2rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
     <div style="flex-shrink:0;width:52px;height:52px;border-radius:50%;background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.4);display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#C9A84C;">&#9672;</div>
     <div style="flex:1;min-width:280px;">
-      <div style="font-family:'Libre Baskerville',serif;font-size:1.1rem;color:#C9A84C;font-weight:700;margin-bottom:0.35rem;">NMAO Accredited Schools Run Free</div>
+      <div style="font-family:'Fraunces',serif;font-size:1.1rem;color:#C9A84C;font-weight:700;margin-bottom:0.35rem;">NMAO Accredited Schools Run Free</div>
       <div style="font-size:0.88rem;color:#9A8F80;line-height:1.55;">Schools holding active NMAO Accreditation pay <strong style="color:#C9A84C;">$0/mo</strong> &mdash; no monthly fee, just a 1% platform fee capped at $200. Applied automatically at checkout.</div>
     </div>
-    <a href="https://nmao.us/apply-for-accreditation/" target="_blank" rel="noopener" style="flex-shrink:0;background:#C9A84C;color:#0A0A0A;font-family:'Libre Baskerville',serif;font-size:0.78rem;letter-spacing:0.14em;text-transform:uppercase;padding:0.85rem 1.5rem;text-decoration:none;font-weight:700;white-space:nowrap;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">Get Accredited &rarr;</a>
+    <a href="https://nmao.us/apply-for-accreditation/" target="_blank" rel="noopener" style="flex-shrink:0;background:#C9A84C;color:#0A0A0A;font-family:'Fraunces',serif;font-size:0.78rem;letter-spacing:0.14em;text-transform:uppercase;padding:0.85rem 1.5rem;text-decoration:none;font-weight:700;white-space:nowrap;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">Get Accredited &rarr;</a>
   </div>
 
   <!-- SINGLE PLAN -->
@@ -411,11 +450,11 @@
   <div style="display:flex;align-items:center;gap:0.75rem;flex-shrink:0;">
     <div style="width:40px;height:40px;border-radius:50%;background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.4);display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#C9A84C;">&#9672;</div>
     <div style="text-align:left;">
-      <div style="font-family:'Libre Baskerville',serif;font-size:0.95rem;color:#F5F0E8;font-weight:700;">Is Your School NMAO Accredited?</div>
+      <div style="font-family:'Fraunces',serif;font-size:0.95rem;color:#F5F0E8;font-weight:700;">Is Your School NMAO Accredited?</div>
       <div style="font-size:0.78rem;color:#9A8F80;margin-top:0.1rem;">Accredited schools pay <strong style="color:#C9A84C;">$0/month</strong> &mdash; the monthly fee is fully waived &mdash; and gain nationwide recognition.</div>
     </div>
   </div>
-  <a href="https://nmao.us/apply-for-accreditation/" target="_blank" rel="noopener" style="flex-shrink:0;background:#C9A84C;color:#0A0A0A;font-family:'Libre Baskerville',serif;font-size:0.78rem;letter-spacing:0.14em;text-transform:uppercase;padding:0.75rem 1.5rem;text-decoration:none;font-weight:700;transition:opacity 0.2s;white-space:nowrap;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">Apply for Accreditation &rarr;</a>
+  <a href="https://nmao.us/apply-for-accreditation/" target="_blank" rel="noopener" style="flex-shrink:0;background:#C9A84C;color:#0A0A0A;font-family:'Fraunces',serif;font-size:0.78rem;letter-spacing:0.14em;text-transform:uppercase;padding:0.75rem 1.5rem;text-decoration:none;font-weight:700;transition:opacity 0.2s;white-space:nowrap;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">Apply for Accreditation &rarr;</a>
 </div>
 
 <!-- FOOTER -->
