@@ -14049,6 +14049,47 @@ function coDscReset(){
   var f=document.getElementById('coDscFields'); if(f) f.style.display='none';
 }
 
+// §CHECKOUT-PRORATION-DISPLAY — a plan that prorates to its autopay billing day (prorate_to_first +
+// a real day 1..28) does NOT charge full price on the FIRST cycle. The Stripe paths (card on file /
+// payment link) anchor billing to that day and charge a partial slice now, mirroring the edge
+// function's §PRORATE-TO-BILLING-DAY / §BILLING-DAY-ANCHOR (noon UTC). These helpers surface that
+// first-charge estimate so the wizard stops showing the full recurring price as the amount due now.
+// Shown with "≈" because Stripe settles the exact cents by the second at charge time; cash records the
+// same computed slice (see checkoutCashMembership), so every tender prorates the first charge.
+function checkoutMembershipRow(){
+  if (!_checkout || !_checkout.cart || !_checkout.cart.length) return null;
+  var line = _checkout.cart[0];
+  if (!line || line.kind !== 'membership') return null;
+  var arr = (typeof allMemberships !== 'undefined' && allMemberships) ? allMemberships : [];
+  for (var i=0;i<arr.length;i++){ if (arr[i].id === line.id) return arr[i]; }
+  return null;
+}
+function checkoutProration(){
+  var m = checkoutMembershipRow();
+  if (!m || m.prorate_to_first !== true) return null;
+  if (!INTERVAL_MAP[m.billing_type]) return null;                 // recurring plans only
+  var day = parseInt('' + m.autopay_day, 10);
+  if (isNaN(day) || day < 1 || day > 28) return null;             // anniversary / invalid → no proration
+  var n = new Date(), cd = n.getUTCDate();
+  if (cd === day) return null;                                    // today already IS the billing day
+  var y = n.getUTCFullYear(), mo = n.getUTCMonth();
+  if (cd > day) mo += 1;
+  var anchorMs = Date.UTC(y, mo, day, 12, 0, 0);                  // mirror nextBillingDayUnix (noon UTC)
+  var cnt = Number(m.billing_length) || 1; if (cnt < 1) cnt = 1;
+  var pa = new Date(anchorMs);                                    // previous cycle start = anchor − one interval
+  if (m.billing_type === 'weekly') pa.setUTCDate(pa.getUTCDate() - 7 * cnt);
+  else if (m.billing_type === 'yearly') pa.setUTCFullYear(pa.getUTCFullYear() - cnt);
+  else pa.setUTCMonth(pa.getUTCMonth() - cnt);                    // monthly / N-month
+  var frac = (anchorMs - n.getTime()) / (anchorMs - pa.getTime()); // Stripe prices the gap as a fraction of that cycle
+  if (!(frac > 0)) return null; if (frac > 1) frac = 1;
+  var price = Number(m.price) || 0; if (!(price > 0)) return null;
+  return { anchorMs: anchorMs, day: day, est: Math.round(price * frac * 100) / 100, recurring: price };
+}
+function checkoutProrationDateLabel(ms){
+  try { return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+  catch(e){ return 'the ' + _ordinalDay(new Date(ms).getUTCDate()); }
+}
+
 function renderCheckoutTotal(){
   var el = document.getElementById('checkoutTotal');
   if (!el) return;
@@ -14063,8 +14104,23 @@ function renderCheckoutTotal(){
     modeEl.style.display = rec ? '' : 'none';
   }
   var d = coDscGet();
-  // Mirror the true total into the Step-3 review body so schools see the amount actually sold.
+  // §CHECKOUT-PRORATION-DISPLAY — when the plan prorates to a billing day, the first charge is a
+  // partial slice (Stripe paths), not the full recurring price — so show that estimate instead of the
+  // full total. A manual discount takes precedence (keeps the existing discount preview below).
+  var _p = d ? null : checkoutProration();
   var _rt = document.getElementById('checkoutReviewTotals');
+  if (_p){
+    // Every tender prorates the first charge to the billing day (Stripe anchors the subscription; cash
+    // records the partial slice). "≈" because Stripe settles the exact cents by the second at charge time.
+    var _dl = 'Prorated to ' + checkoutProrationDateLabel(_p.anchorMs) + ' · then $' + _p.recurring.toFixed(2) + '/mo';
+    if (_rt) _rt.innerHTML =
+      '<div style="display:flex;justify-content:space-between;gap:1rem;padding:0.6rem 0;border-top:1px solid var(--border)"><div style="font-size:0.86rem;color:var(--white)">First charge <span style="color:var(--muted);font-size:0.72rem">(est.)</span></div><div style="font-size:0.98rem;color:var(--gold)">≈ $' + _p.est.toFixed(2) + '</div></div>' +
+      '<div style="padding:0 0 0.45rem;color:var(--muted);font-size:0.74rem">' + _dl + '</div>';
+    el.innerHTML = 'First charge <span style="color:var(--gold);margin-left:0.3rem">≈ $' + _p.est.toFixed(2) + '</span>' +
+      '<div style="color:var(--muted);font-size:0.72rem;margin-top:0.12rem">' + _dl + '</div>';
+    return;
+  }
+  // Mirror the true total into the Step-3 review body so schools see the amount actually sold.
   if (_rt){
     if (d){
       _rt.innerHTML =
@@ -14421,14 +14477,20 @@ async function checkoutCashMembership(){
   var today = nowIso.split('T')[0];
   var _coD = coDscGet();
   var _coUid = _coD ? (await coDscStaffUid()) : null;
+  // §CHECKOUT-PRORATION-DISPLAY (cash) — when the plan prorates to a billing day, collect only the
+  // partial first slice today (not the full price); the plan then bills full on that day going forward
+  // (the revenue projection anchors to prorate_to_first + autopay_day via smNextChargeDate). A manual
+  // discount takes precedence over proration. Returns null for class packs / anniversary / non-prorating.
+  var _coPr = _coD ? null : checkoutProration();
+  var _coAmt = _coD ? _coD.net : (_coPr ? _coPr.est : line.price);
 
   var pr = await sb.from('payments').insert({
     school_id: SID,
     student_id: sid,
-    amount: _coD ? _coD.net : line.price,
+    amount: _coAmt,
     type: 'membership',
     status: 'paid',
-    description: 'Cash - ' + line.name + (_coD ? ' (discounted)' : ''),
+    description: 'Cash - ' + line.name + (_coD ? ' (discounted)' : (_coPr ? ' (prorated first charge)' : '')),
     created_at: nowIso,
     paid_at: nowIso,
     discount_cents: _coD ? _coD.cents : null,
@@ -17849,15 +17911,22 @@ async function checkoutPOS_newCard(){
     _posStripe=Stripe(data.publishable_key,{stripeAccount:data.account_id});
     _posElements=_posStripe.elements();
     _posCard=_posElements.create('card',{style:{base:{color:'#F5F0E8',fontFamily:'Lato, sans-serif',fontSize:'15px','::placeholder':{color:'#7A7060'}},invalid:{color:'#E07070'}}});
-    var mount=document.getElementById('posCardElement'); mount.innerHTML='';
+    var mount=document.getElementById('posCardElement');
+    if(!mount){ setMsg('posMsg','Card entry is unavailable — please refresh the page (Cmd/Ctrl+Shift+R) and try again.','error'); return; }
+    mount.innerHTML='';
     _posCard.mount('#posCardElement');
     var amt='$'+_posChargeAmt.toFixed(2);
-    document.getElementById('posNewCardAmount').textContent=amt;
-    document.getElementById('posNewCardBtnAmt').textContent=amt;
-    var m=document.getElementById('posNewCardMsg'); m.textContent=''; m.className='form-msg';
-    var b=document.getElementById('posNewCardChargeBtn'); b.disabled=false;
+    var _na=document.getElementById('posNewCardAmount'); if(_na) _na.textContent=amt;
+    // §POS-NEWCARD-BTN-HEAL — confirmPOSNewCard replaces the charge button's innerHTML while charging,
+    // which DESTROYS the nested #posNewCardBtnAmt span. If a prior sale left it gone, rebuild it here so
+    // a 2nd "Charge New Card" never null-throws "Cannot set properties of null (setting 'textContent')".
+    var _nb=document.getElementById('posNewCardBtnAmt');
+    if(_nb){ _nb.textContent=amt; }
+    else { var _cb=document.getElementById('posNewCardChargeBtn'); if(_cb) _cb.innerHTML='<i class="fa-solid fa-lock" style="margin-right:0.5rem"></i>Charge <span id="posNewCardBtnAmt">'+amt+'</span>'; }
+    var m=document.getElementById('posNewCardMsg'); if(m){ m.textContent=''; m.className='form-msg'; }
+    var b=document.getElementById('posNewCardChargeBtn'); if(b) b.disabled=false;
     setMsg('posMsg','','');
-    document.getElementById('posNewCardModal').classList.add('active');
+    var _mdl=document.getElementById('posNewCardModal'); if(_mdl) _mdl.classList.add('active');
   }catch(e){ setMsg('posMsg', e.message||'Could not start card charge.','error'); }
 }
 function closePOSNewCard(){
@@ -17880,6 +17949,7 @@ async function confirmPOSNewCard(){
       var amtDone=_posChargeAmt;
       var _who = posSelectedStudentName || 'member';
       setTimeout(function(){
+        btn.innerHTML=_h; btn.disabled=false;   // §POS-NEWCARD-BTN-HEAL — restore button so #posNewCardBtnAmt survives for the next new-card sale
         closePOSNewCard();
         clearPOSCart(); loadRevenue();
         posShowResult(true, 'Paid $'+amtDone.toFixed(2), 'Charged new card · ' + _who);
@@ -22728,5 +22798,45 @@ button:disabled,.btn:disabled,.btn-sm:disabled,.panel-action:disabled{ opacity: 
 .sk-label{ height:0.78rem; width:72%; }
 
 </style>
+<script>
+/* §LIVE-VERSION-CHECK — a long-open dashboard tab should never keep silently running stale code after a
+   deploy. We HEAD our own HTML (HEAD bypasses the service worker's GET-only cache, so it always reflects
+   the live server) and, if its ETag/Last-Modified changes from what we booted with, offer a one-click
+   Refresh. We NEVER auto-reload (could interrupt a charge) and stay quiet while any modal is open. */
+(function(){
+  var BOOT=null, shown=false;
+  function live(){
+    return fetch(location.pathname+'?_v='+Date.now(),{method:'HEAD',cache:'no-store'})
+      .then(function(r){ return (r&&r.ok) ? (r.headers.get('etag')||r.headers.get('last-modified')||null) : null; })
+      .catch(function(){ return null; });
+  }
+  function anyModalOpen(){ try{ return !!document.querySelector('.modal-overlay.active, .modal.active, #posResultOverlay[style*="flex"]'); }catch(e){ return false; } }
+  function showBar(){
+    if(shown || document.getElementById('nmaoUpdateBar')) { shown=true; return; }
+    shown=true;
+    var bar=document.createElement('div'); bar.id='nmaoUpdateBar';
+    bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:2147483000;background:#15203A;color:#EDF2F7;border:1px solid #E6B93F;border-radius:12px;padding:0.75rem 1rem;font-family:Lato,Arial,sans-serif;font-size:0.92rem;display:flex;gap:0.85rem;align-items:center;box-shadow:0 10px 34px rgba(0,0,0,0.5);max-width:92vw';
+    var txt=document.createElement('span'); txt.textContent='A newer version of the dashboard is ready.'; bar.appendChild(txt);
+    var ref=document.createElement('button'); ref.textContent='Refresh';
+    ref.style.cssText='background:#E6B93F;color:#1A1403;border:none;border-radius:8px;padding:0.42rem 0.95rem;font-weight:700;cursor:pointer;font-family:inherit;font-size:inherit';
+    ref.onclick=function(){ try{ location.reload(); }catch(e){ location.href=location.pathname; } };
+    var later=document.createElement('button'); later.textContent='Later';
+    later.style.cssText='background:transparent;color:#A9B4CD;border:1px solid #2C3A59;border-radius:8px;padding:0.42rem 0.8rem;cursor:pointer;font-family:inherit;font-size:inherit';
+    later.onclick=function(){ var e=document.getElementById('nmaoUpdateBar'); if(e)e.remove(); };
+    bar.appendChild(ref); bar.appendChild(later); document.body.appendChild(bar);
+  }
+  function check(){
+    live().then(function(v){
+      if(!v) return;                 // offline / blocked — ignore
+      if(BOOT===null){ BOOT=v; return; }   // establish baseline on first run
+      if(v!==BOOT && !shown && !anyModalOpen()) showBar();   // new deploy detected; wait out any open charge
+    });
+  }
+  check();
+  setInterval(check, 5*60*1000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
+  window.addEventListener('focus', check);
+})();
+</script>
 </body>
 </html>
