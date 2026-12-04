@@ -1176,11 +1176,63 @@ setTimeout(function(){if(window.hideBootSplash)window.hideBootSplash();},12000);
           <div><div style="font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)">Recurring Discounts</div><div style="font-size:1.5rem;font-family:var(--font-display,inherit);color:var(--gold)" id="dscRecurring">0</div></div>
         </div>
       </div>
+      <style>
+        .pay-fctl{background:var(--surface);border:1px solid var(--border);color:var(--white);font-family:var(--font-ui);font-size:0.8rem;padding:0.35rem 0.55rem;border-radius:3px}
+        .pay-fctl:focus{outline:none;border-color:var(--gold)}
+        #payFilterBar{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;padding:0.65rem 1.1rem 0.15rem}
+        .pay-act{background:transparent;border:1px solid var(--border);color:var(--muted);width:28px;height:28px;border-radius:4px;cursor:pointer;font-size:0.76rem;margin-right:0.25rem;transition:all .12s}
+        .pay-act:hover{border-color:var(--gold);color:var(--gold)}
+      </style>
       <div class="panel"><div class="panel-header"><span class="panel-title">Transaction Ledger</span>
         <button class="panel-action" style="font-size:0.75rem;margin-left:auto" onclick="openPaymentsExport()" title="Download payments as a CSV for QuickBooks / Excel"><i class="fa-solid fa-file-csv" style="margin-right:0.3rem"></i>Export</button>
-        <input type="text" id="paymentsSearch" oninput="filterPaymentsLedger()" placeholder="Search name, type, status…" style="margin-left:0.75rem;background:var(--surface);border:1px solid var(--border);color:var(--white);font-family:var(--font-ui);font-size:0.8rem;padding:0.35rem 0.6rem;border-radius:3px;min-width:200px" />
-        <label style="margin-left:0.75rem;font-size:0.8rem;color:var(--muted);display:flex;align-items:center;gap:0.4rem;cursor:pointer"><input type="checkbox" id="dscOnlyFilter" onchange="loadPaymentsLedger()" /> Discounted only</label>
-      </div><div class="table-wrap"><table><thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Discount</th><th>Status</th><th>Date</th></tr></thead><tbody id="paymentsTableBody"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">Loading...</td></tr></tbody></table></div><div id="paymentsLedgerMeta" style="padding:0.6rem 1.1rem;font-size:0.76rem;color:var(--muted)"></div></div>
+      </div>
+      <div id="payFilterBar">
+        <input type="text" id="paymentsSearch" oninput="filterPaymentsLedger()" placeholder="Search name, type, description…" class="pay-fctl" style="min-width:190px;flex:1 1 190px" />
+        <select id="payPreset" class="pay-fctl" onchange="payOnPreset()" title="Date range">
+          <option value="90d" selected>Last 90 days</option>
+          <option value="month">This month</option>
+          <option value="lastmonth">Last month</option>
+          <option value="year">This year</option>
+          <option value="all">All time</option>
+          <option value="custom">Custom…</option>
+        </select>
+        <span id="payCustomDates" style="display:none;gap:0.35rem;align-items:center">
+          <input type="date" id="payFrom" class="pay-fctl" onchange="loadPaymentsLedger()" />
+          <span style="color:var(--muted);font-size:0.78rem">to</span>
+          <input type="date" id="payTo" class="pay-fctl" onchange="loadPaymentsLedger()" />
+        </span>
+        <select id="payStatus" class="pay-fctl" onchange="payOnServerFilter()" title="Status">
+          <option value="all">All statuses</option>
+          <option value="attention">⚠ Needs attention</option>
+          <option value="paid">Paid</option>
+          <option value="failed">Failed</option>
+          <option value="refunded">Refunded</option>
+          <option value="partial_refund">Partial refund</option>
+          <option value="pending">Pending</option>
+          <option value="disputed">Disputed</option>
+        </select>
+        <select id="payType" class="pay-fctl" onchange="payOnServerFilter()" title="Type">
+          <option value="all">All types</option>
+          <option value="membership">Membership</option>
+          <option value="retail_sale">Retail</option>
+          <option value="session">Session</option>
+          <option value="session_pack">Session Pack</option>
+          <option value="belt_test">Belt Test</option>
+          <option value="gift_card">Gift Card</option>
+          <option value="fee">Fee</option>
+          <option value="other">Other</option>
+        </select>
+        <select id="payMethod" class="pay-fctl" onchange="payOnClientFilter()" title="Payment method">
+          <option value="all">All methods</option>
+          <option value="autopay">Autopay</option>
+          <option value="card">Card (manual)</option>
+          <option value="cash">Cash / split</option>
+          <option value="credit">Account credit</option>
+          <option value="offline">Manual / other</option>
+        </select>
+        <label style="font-size:0.8rem;color:var(--muted);display:flex;align-items:center;gap:0.4rem;cursor:pointer"><input type="checkbox" id="dscOnlyFilter" onchange="loadPaymentsLedger()" /> Discounted</label>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Student</th><th>Type</th><th>Method</th><th>Amount</th><th>Discount</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody id="paymentsTableBody"><tr><td colspan="8" style="text-align:center;color:var(--muted);padding:2rem">Loading...</td></tr></tbody></table></div><div id="paymentsLedgerMeta" style="padding:0.6rem 1.1rem;font-size:0.76rem;color:var(--muted)"></div></div>
     </div>
 
     <!-- §PAYMENTS-EXPORT — QuickBooks / Excel CSV of payments for a date range -->
@@ -5935,14 +5987,52 @@ async function loadOnboardingDocs(){
   }catch(e){ el.innerHTML='<div style="font-size:0.85rem;color:var(--muted)">Could not load documents right now.</div>'; }
 }
 var _payRows=[], _payNames={}, _payOnlyDisc=false;   // §PAY-LEDGER — cache for client-side search + totals
+var _payFilter={ preset:'90d', status:'all', type:'all', method:'all' };   // date+status+type re-query server-side; method/attention/search filter the fetched window
+function _payPresetRange(preset){
+  var now=new Date(), y=now.getFullYear(), m=now.getMonth();
+  function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  if(preset==='month') return { start:ymd(new Date(y,m,1)), end:ymd(new Date(y,m+1,0)) };
+  if(preset==='lastmonth') return { start:ymd(new Date(y,m-1,1)), end:ymd(new Date(y,m,0)) };
+  if(preset==='90d'){ var s=new Date(now); s.setDate(s.getDate()-90); return { start:ymd(s), end:ymd(now) }; }
+  if(preset==='year') return { start:ymd(new Date(y,0,1)), end:ymd(new Date(y,11,31)) };
+  return { start:null, end:null };   // 'all' (and 'custom', which reads the date inputs)
+}
+// Method/source inferred honestly from tenders + Stripe ids (no method column exists on payments).
+function _payMethodMeta(p){
+  // Autopay (subscription renewal) wins even when a PI is also present.
+  if(p.stripe_invoice_id && p.type==='membership') return {key:'autopay',label:'Autopay',color:'#7DAAD4'};
+  // Tenders are the authoritative record of how it was actually paid — read them before the Stripe-id fallback.
+  var by={}; (p.payment_tenders||[]).forEach(function(x){ by[x.tender_type]=(by[x.tender_type]||0)+(x.amount_cents||0); });
+  var types=Object.keys(by);
+  if(types.length>1) return {key:'cash',label:'Split',color:'#C9A84C'};
+  if(by.cash) return {key:'cash',label:'Cash',color:'#5A9A6A'};
+  if(by.credit) return {key:'credit',label:'Credit',color:'#B9A25A'};
+  if(by.card) return {key:'card',label:'Card',color:'#9A86C4'};
+  if(p.stripe_payment_intent_id||p.stripe_charge_id||p.stripe_invoice_id) return {key:'card',label:'Card',color:'#9A86C4'};
+  if(/offline|cash/.test((p.description||'').toLowerCase())) return {key:'cash',label:'Cash',color:'#5A9A6A'};
+  return {key:'offline',label:'Manual',color:'#888'};
+}
+function _payNeedsAttention(p){
+  if(p.status==='failed'||p.status==='disputed') return true;
+  if(p.status==='pending' && p.due_date){ try{ return new Date(p.due_date) < new Date(); }catch(e){} }
+  return false;
+}
 async function loadPaymentsLedger(){
   var body=document.getElementById('paymentsTableBody'); if(!body) return;
   var onlyDisc=(document.getElementById('dscOnlyFilter')||{}).checked;
+  // Resolve the active date window: a preset range, or the custom date inputs.
+  var start, end;
+  if(_payFilter.preset==='custom'){ start=(document.getElementById('payFrom')||{}).value||null; end=(document.getElementById('payTo')||{}).value||null; }
+  else { var rg=_payPresetRange(_payFilter.preset); start=rg.start; end=rg.end; }
   try{
     var q=sb.from('payments')
-      .select('id,amount,type,description,status,created_at,paid_at,discount_cents,discount_mode,discount_reason,discounted_by,students(first_name,last_name)')
-      .eq('school_id',SID).order('created_at',{ascending:false}).limit(200);
+      .select('id,student_id,amount,type,description,status,created_at,paid_at,due_date,fee_passed_cents,amount_refunded_cents,discount_cents,discount_mode,discount_reason,discounted_by,stripe_charge_id,stripe_invoice_id,stripe_payment_intent_id,students(first_name,last_name),payment_tenders(tender_type,amount_cents)')
+      .eq('school_id',SID).order('created_at',{ascending:false}).limit(1000);
+    if(start) q=q.gte('created_at',start+'T00:00:00');
+    if(end) q=q.lte('created_at',end+'T23:59:59.999');
     if(onlyDisc) q=q.not('discount_cents','is',null);
+    if(_payFilter.status!=='all' && _payFilter.status!=='attention') q=q.eq('status',_payFilter.status);
+    if(_payFilter.type!=='all') q=q.eq('type',_payFilter.type);
     var r=await q;
     if(r.error) throw new Error(r.error.message);
     var rows=r.data||[];
@@ -5959,26 +6049,32 @@ async function loadPaymentsLedger(){
     renderPaymentsLedger();
     loadDiscountSummary();
   }catch(e){
-    body.innerHTML='<tr><td colspan="6" style="text-align:center;color:#E07070;padding:2rem">Could not load payments: '+_dEsc(e.message)+'</td></tr>';
+    body.innerHTML='<tr><td colspan="8" style="text-align:center;color:#E07070;padding:2rem">Could not load payments: '+_dEsc(e.message)+'</td></tr>';
   }
 }
-// §PAY-LEDGER — render the cached rows, filtered by the search box, with a count + revenue total.
+// §PAY-LEDGER — render the fetched window, applying the client-side post-filters (search, method, needs-attention), with a count + revenue total.
 function renderPaymentsLedger(){
   var body=document.getElementById('paymentsTableBody'); if(!body) return;
   var names=_payNames;
   var qv=((document.getElementById('paymentsSearch')||{}).value||'').trim().toLowerCase();
   var rows=_payRows.filter(function(p){
-    if(!qv) return true;
-    var stu=p.students?((p.students.first_name||'')+' '+(p.students.last_name||'')).trim().toLowerCase():'';
-    return stu.indexOf(qv)!==-1 || String(p.type||'').toLowerCase().indexOf(qv)!==-1 || String(p.status||'').toLowerCase().indexOf(qv)!==-1;
+    if(_payFilter.status==='attention' && !_payNeedsAttention(p)) return false;
+    if(_payFilter.method!=='all' && _payMethodMeta(p).key!==_payFilter.method) return false;
+    if(qv){
+      var stu=p.students?((p.students.first_name||'')+' '+(p.students.last_name||'')).trim().toLowerCase():'';
+      if(!(stu.indexOf(qv)!==-1 || String(p.type||'').toLowerCase().indexOf(qv)!==-1 || String(p.description||'').toLowerCase().indexOf(qv)!==-1 || String(p.status||'').toLowerCase().indexOf(qv)!==-1)) return false;
+    }
+    return true;
   });
   if(!rows.length){
-    body.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">'+(qv?('No payments match "'+_dEsc(qv)+'".'):(_payOnlyDisc?'No discounted sales yet.':'No payments yet.'))+'</td></tr>';
+    body.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:2rem">'+(_payRows.length?'No payments match these filters.':(_payOnlyDisc?'No discounted sales in this range.':'No payments in this range.'))+'</td></tr>';
   } else {
     body.innerHTML=rows.map(function(p){
       var stu=p.students?((p.students.first_name||'')+' '+(p.students.last_name||'')).trim():'—';
       var amt='$'+Number(p.amount||0).toFixed(2);
       var when=p.paid_at||p.created_at;
+      var mm=_payMethodMeta(p);
+      var methodTd='<span style="display:inline-block;font-size:0.6rem;font-weight:700;letter-spacing:0.04em;color:'+mm.color+';border:1px solid '+mm.color+'66;border-radius:999px;padding:0.12rem 0.5rem">'+mm.label.toUpperCase()+'</span>';
       var dTd='<span style="color:var(--muted)">—</span>';
       if(p.discount_cents){
         var who=p.discounted_by?(names[p.discounted_by]||'staff'):'';
@@ -5987,17 +6083,51 @@ function renderPaymentsLedger(){
             '<div style="font-size:0.7rem;color:var(--muted)">'+mode+(who?(' · '+_dEsc(who)):'')+'</div>'+
             (p.discount_reason?'<div style="font-size:0.7rem;color:var(--muted);font-style:italic">'+_dEsc(p.discount_reason)+'</div>':'');
       }
-      return '<tr><td>'+_dEsc(stu)+'</td><td>'+_dEsc(p.type||'—')+'</td><td>'+amt+'</td><td>'+dTd+'</td><td>'+_dEsc(p.status||'')+'</td><td>'+(when?new Date(when).toLocaleDateString():'—')+'</td></tr>';
+      var id=_dEsc(p.id), sidv=_dEsc(p.student_id||'');
+      var acts='<button class="pay-act" title="Open transaction" onclick="event.stopPropagation();openChargeDetail(\''+id+'\',\'payments\')"><i class="fa-solid fa-up-right-from-square"></i></button>';
+      if(p.student_id) acts+='<button class="pay-act" title="Member profile" onclick="event.stopPropagation();openStudentProfile(\''+sidv+'\')"><i class="fa-solid fa-user"></i></button>';
+      if(p.status==='failed') acts+='<button class="pay-act" title="Retry charge" onclick="event.stopPropagation();retryFailedPayment(\''+id+'\','+Number(p.amount||0)+',\''+sidv+'\',loadPaymentsLedger)"><i class="fa-solid fa-rotate-right"></i></button>';
+      if(p.student_id && (p.status==='paid'||p.status==='partial_refund')) acts+='<button class="pay-act" title="Send receipt" onclick="event.stopPropagation();payLedgerReceipt(\''+id+'\')"><i class="fa-solid fa-envelope"></i></button>';
+      return '<tr style="cursor:pointer" onclick="openChargeDetail(\''+id+'\',\'payments\')"><td>'+_dEsc(stu)+'</td><td>'+_dEsc(CD_TYPE_LABELS[p.type]||p.type||'—')+'</td><td>'+methodTd+'</td><td>'+amt+'</td><td>'+dTd+'</td><td>'+billStatusBadge(p.status)+'</td><td>'+(when?new Date(when).toLocaleDateString():'—')+'</td><td style="white-space:nowrap;text-align:right">'+acts+'</td></tr>';
     }).join('');
   }
   var meta=document.getElementById('paymentsLedgerMeta');
   if(meta){
     var total=rows.reduce(function(a,p){return a+Number(p.amount||0);},0);
-    var capNote=(_payRows.length>=200)?' (most recent 200)':'';
-    meta.textContent=_payRows.length ? ('Showing '+rows.length+(qv?(' of '+_payRows.length):'')+' payment'+(rows.length===1?'':'s')+capNote+' · Total $'+total.toFixed(2)) : '';
+    var capNote=(_payRows.length>=1000)?' · showing the first 1,000 in range — narrow the dates or Export for the full set':'';
+    meta.textContent=_payRows.length ? ('Showing '+rows.length+(rows.length!==_payRows.length?(' of '+_payRows.length):'')+' payment'+(rows.length===1?'':'s')+capNote+' · Total $'+total.toFixed(2)) : '';
   }
 }
 function filterPaymentsLedger(){ renderPaymentsLedger(); }
+// Date preset changed → reveal custom inputs when needed, then re-query.
+function payOnPreset(){
+  var sel=document.getElementById('payPreset'); _payFilter.preset=sel?sel.value:'90d';
+  var cw=document.getElementById('payCustomDates'); if(cw) cw.style.display=(_payFilter.preset==='custom')?'inline-flex':'none';
+  loadPaymentsLedger();
+}
+// Status/type change the server query; method ('attention' aside) filters client-side.
+function payOnServerFilter(){
+  _payFilter.status=((document.getElementById('payStatus')||{}).value)||'all';
+  _payFilter.type=((document.getElementById('payType')||{}).value)||'all';
+  loadPaymentsLedger();
+}
+function payOnClientFilter(){
+  _payFilter.method=((document.getElementById('payMethod')||{}).value)||'all';
+  renderPaymentsLedger();
+}
+// Inline "Send receipt" from a ledger row — reuses the send-payment-receipt EF (same as the drawer), using the cached row.
+async function payLedgerReceipt(id){
+  var p=null; for(var i=0;i<_payRows.length;i++){ if(_payRows[i].id===id){ p=_payRows[i]; break; } }
+  if(!p) return;
+  if(!p.student_id){ alert('No member is linked to this charge, so there is no one to send a receipt to.'); return; }
+  try{
+    var reqBody={ payment_id:p.id, student_id:p.student_id, school_id:SID, amount:parseFloat(p.amount||0), type:p.type||'other', description:p.description||'', fee_passed_cents:p.fee_passed_cents||0 };
+    var r=await fetch(SURL+'/functions/v1/send-payment-receipt',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await authToken())},body:JSON.stringify(reqBody)});
+    var d={}; try{ d=await r.json(); }catch(e){}
+    if(!r.ok||d.error){ alert('Could not send receipt: '+(d.error||'error')); }
+    else { var bits=[]; if(d.sms_sent)bits.push('text'); if(d.email_sent)bits.push('email'); if(window.showToast) showToast(bits.length?('Receipt sent by '+bits.join(' & ')+'.'):'Member has no phone or email on file — nothing sent.'); }
+  }catch(e){ alert('Receipt failed: '+(e&&e.message?e.message:e)); }
+}
 function _dEsc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 async function loadDiscountSummary(){
   var panel=document.getElementById('discountSummaryPanel'); if(!panel) return;
@@ -11183,7 +11313,7 @@ function _renderBillsRows(){
 }
 // Retry one failed charge: re-charge that amount on the owning student's card via create-pos-charge, then
 // void the failed row (same clearing rule as §PASTDUE-CLOSE) so it stops counting as past due.
-async function retryFailedPayment(paymentId, amountNum, studentId){
+async function retryFailedPayment(paymentId, amountNum, studentId, afterFn){
   var cents=Math.round((parseFloat(amountNum)||0)*100);
   var sid=studentId||_billsCtx.sid;
   if(cents<=0){ alert('This payment has no amount to retry.'); return; }
@@ -11196,7 +11326,8 @@ async function retryFailedPayment(paymentId, amountNum, studentId){
     if(!resp.ok||jd.error){ var em=jd.error||'Charge failed'; if(em.indexOf('NO_SAVED_CARD')>-1) em='No saved card on file &mdash; add a card first.'; else if(em.indexOf('AUTHENTICATION_REQUIRED')>-1) em='This card needs 3-D Secure authentication &mdash; send a payment link instead.'; else em=em.replace(/^[A-Z_]+:\s*/,''); alert('Retry failed: '+em); return; }
     try{ await sb.from('payments').update({ status:'cancelled', notes:'Retried & collected via Bills' }).eq('id',paymentId).eq('school_id',SID).eq('status','failed'); }catch(e){}
     if(window.showToast) showToast('Charged '+_bpMoney(jd.gross_charged_cents!=null?jd.gross_charged_cents:cents)+(jd.last4?(' to card '+jd.last4):'')+'.','ok');
-    await loadBillsTile(_billsCtx.sid);
+    if(typeof afterFn==='function'){ try{ await afterFn(); }catch(e){} }
+    else { await loadBillsTile(_billsCtx.sid); }
   }catch(e){ alert('Retry failed: '+(e&&e.message?e.message:e)); }
 }
 // Send a past-due (or upcoming) reminder by text, reusing the same send-sms EF the Messages tab uses.
@@ -11569,6 +11700,7 @@ async function cdDeleteBill(){
     closeChargeDetail();
     // refresh the lists/tiles the drawer was opened from (don't re-open the deleted row)
     try{ if(ctx==='bills' && currentProfileStudent && currentProfileStudent.id) await loadBillsTile(currentProfileStudent.id); }catch(e){}
+    try{ if(ctx==='payments' && typeof loadPaymentsLedger==='function') await loadPaymentsLedger(); }catch(e){}
     try{ if(typeof loadRevenue==='function') await loadRevenue(); }catch(e){}
     try{ var rm=document.getElementById('revenueBreakdownModal'); if(rm && rm.classList.contains('active') && typeof currentRevPeriod!=='undefined' && currentRevPeriod){ await openRevenueBreakdown(currentRevPeriod); } }catch(e){}
   }catch(e){ alert('Could not delete: ' + (e&&e.message?e.message:e)); if(btn){ btn.disabled=false; btn.textContent='Delete bill'; } }
@@ -11578,6 +11710,7 @@ async function cdRefreshAfterAction(){
   var row = _chargeCtx.row; var ctx = _chargeCtx.ctx;
   if(row){ try{ await openChargeDetail(row.id, ctx); }catch(e){} }
   try{ if(ctx==='bills' && currentProfileStudent && currentProfileStudent.id) await loadBillsTile(currentProfileStudent.id); }catch(e){}
+  try{ if(ctx==='payments' && typeof loadPaymentsLedger==='function') await loadPaymentsLedger(); }catch(e){}
   try{ if(typeof loadRevenue==='function') await loadRevenue(); }catch(e){}
   try{ var rm=document.getElementById('revenueBreakdownModal'); if(rm && rm.classList.contains('active') && typeof currentRevPeriod!=='undefined' && currentRevPeriod){ await openRevenueBreakdown(currentRevPeriod); } }catch(e){}
 }
