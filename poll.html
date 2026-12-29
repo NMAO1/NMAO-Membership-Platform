@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vote · NMAO</title>
+<meta property="og:title" content="Cast your vote">
+<meta property="og:description" content="Your martial arts school wants your input — tap to vote.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=EB+Garamond:ital@0;1&display=swap">
+<style>
+  :root{ --bg:#0b0906; --panel:#15110a; --inset:#0f0b06; --line:rgba(201,166,92,.18); --line2:rgba(201,166,92,.4);
+    --gold:#c9a24a; --gold2:#e4c981; --cream:#f1ebdc; --muted:#9a9078; --pub:#5f8bd6; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--cream);font-family:"Space Grotesk",system-ui,sans-serif;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px;-webkit-font-smoothing:antialiased}
+  .wrap{width:100%;max-width:460px}
+  .brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:22px}
+  .mark{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--gold);display:flex;align-items:center;
+    justify-content:center;font-family:"EB Garamond",serif;font-size:10px;letter-spacing:.06em;color:var(--gold2)}
+  .brand .sn{font-size:13px;color:var(--muted)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .kick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:600}
+  .q{font-family:"EB Garamond",serif;font-size:26px;line-height:1.2;margin:6px 0 18px;color:var(--cream)}
+  .opt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:11px;padding:14px 15px;
+    margin-bottom:9px;cursor:pointer;font-size:15px;transition:border-color .15s,background .15s}
+  .opt.sel{border-color:var(--gold);background:rgba(201,162,74,.09)}
+  .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);flex:none}
+  .opt.sel .dot{border-color:var(--gold);background:var(--gold)}
+  .vote{width:100%;background:var(--gold);color:#201700;border:0;border-radius:11px;font-weight:700;font-size:15px;
+    padding:14px;margin-top:8px;cursor:pointer;font-family:inherit}
+  .vote:disabled{opacity:.6;cursor:default}
+  .bar-row{margin-bottom:11px}
+  .bar-top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+  .bar-top .n{color:var(--muted);font-weight:700}
+  .track{height:10px;background:var(--inset);border-radius:5px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,#9a7a2a,var(--gold))}
+  .reslabel{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:4px 0 12px}
+  .msg{font-size:14px;color:var(--muted);text-align:center;padding:20px}
+  .cta{display:block;text-align:center;background:var(--gold);color:#201700;text-decoration:none;font-weight:700;
+    border-radius:11px;padding:14px;margin-top:14px}
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
+  .err{color:#e08a8a;font-size:13px;text-align:center;margin-top:10px;min-height:16px}
+  .optin{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--inset)}
+  .optin-h{font-size:14px;font-weight:600;color:var(--cream);margin-bottom:10px}
+  .optin input[type=text],.optin input[type=email]{width:100%;padding:11px 12px;margin-bottom:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--cream);font-family:inherit;font-size:14px}
+  .oi-consent{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:var(--muted);line-height:1.45;margin:4px 0 12px;cursor:pointer}
+  .oi-consent input{margin-top:2px;flex:none;width:16px;height:16px;accent-color:var(--gold)}
+  .oi-btn{width:100%;background:transparent;color:var(--gold2);border:1px solid var(--line2);border-radius:9px;font-weight:600;font-size:14px;padding:12px;cursor:pointer;font-family:inherit}
+  .oi-btn:disabled{opacity:.6;cursor:default}
+  .oi-msg{font-size:13px;text-align:center;margin-top:9px;min-height:15px}
+  .oi-done{text-align:center;color:var(--gold2);font-size:13.5px;padding:8px}
+  .closed-pill{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line2);
+    border-radius:999px;padding:2px 10px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="mark">NMAO</span><span class="sn" id="schoolName"></span></div>
+  <div class="card" id="card"><div class="msg">Loading…</div></div>
+  <div class="foot">Powered by NMAO · <a href="https://nmao.us" style="color:var(--muted)">nmao.us</a></div>
+</div>
+<script>
+var SURL='https://ykiozrdwudawpxdzbbyc.supabase.co';
+var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlraW96cmR3dWRhd3B4ZHpiYnljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwNTAwODQsImV4cCI6MjA5MDYyNjA4NH0.MRv1FnXUpGA0wEWe4cW6lSQFcNb7W0Y_nErSZe1hr8c';
+var slug=new URLSearchParams(location.search).get('p')||'';
+var poll=null, sel=new Set();
+
+function deviceHash(){
+  try{ var k=localStorage.getItem('nmao_poll_device'); if(!k){ k=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()); localStorage.setItem('nmao_poll_device',k); } return k; }
+  catch(e){ return 'nostore-'+Math.random().toString(36).slice(2); }
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+async function ef(fn,bodyObj){
+  var r=await fetch(SURL+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON},body:JSON.stringify(bodyObj)});
+  return r.json().catch(function(){return{ok:false,error:'Network error'};});
+}
+
+async function load(){
+  if(!slug){ document.getElementById('card').innerHTML='<div class="msg">This poll link is missing its code.</div>'; return; }
+  var d=await ef('get-public-poll',{slug:slug,device_hash:deviceHash()});
+  if(!d.ok){ document.getElementById('card').innerHTML='<div class="msg">'+esc(d.error||"This poll isn't available.")+'</div>'; return; }
+  poll=d.poll;
+  document.getElementById('schoolName').textContent=poll.school_name||'';
+  if(poll.results || poll.status==='closed') renderResults(); else renderVote();
+}
+
+function renderVote(){
+  var multi=poll.type==='multi';
+  var opts=poll.options.map(function(o){ return '<div class="opt" id="o-'+o.id+'" onclick="pick(\''+o.id+'\','+(multi?'true':'false')+')"><span class="dot"></span><span>'+esc(o.label)+'</span></div>'; }).join('');
+  document.getElementById('card').innerHTML=
+    '<div class="kick">Poll</div><div class="q">'+esc(poll.question)+'</div>'+
+    (multi?'<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Pick any that apply</div>':'')+
+    opts+
+    '<button class="vote" id="voteBtn" onclick="submit()">Submit my vote</button>'+
+    '<div class="err" id="err"></div>';
+}
+function pick(id,multi){
+  if(multi){ sel.has(id)?sel.delete(id):sel.add(id); } else { sel.clear(); sel.add(id); }
+  poll.options.forEach(function(o){ var el=document.getElementById('o-'+o.id); if(el) el.classList.toggle('sel',sel.has(o.id)); });
+}
+async function submit(){
+  if(!sel.size){ document.getElementById('err').textContent='Pick an option first.'; return; }
+  var btn=document.getElementById('voteBtn'); btn.disabled=true; btn.textContent='Submitting…';
+  var d=await ef('cast-public-vote',{slug:slug,option_ids:Array.from(sel),device_hash:deviceHash()});
+  if(!d.ok){ document.getElementById('err').textContent=d.error||'Could not submit.'; btn.disabled=false; btn.textContent='Submit my vote'; return; }
+  poll.results=d.results; poll.voted=true; renderResults(true);
+}
+
+function renderResults(justVoted){
+  var r=poll.results||{total:0,options:[]};
+  var max=Math.max.apply(null,[1].concat(r.options.map(function(o){return o.votes||0;})));
+  var byId={}; r.options.forEach(function(o){ byId[o.id]=o.votes||0; });
+  var bars=poll.options.map(function(o){ var c=byId[o.id]||0, w=Math.round(c/max*100);
+    return '<div class="bar-row"><div class="bar-top"><span>'+esc(o.label)+'</span><span class="n">'+c+'</span></div><div class="track"><div class="fill" style="width:'+w+'%"></div></div></div>'; }).join('');
+  var head=(poll.status==='closed')?'<span class="closed-pill">Poll closed</span>':'';
+  var thanks=justVoted?'<div class="kick" style="color:var(--gold2)">Thanks for voting!</div>':'';
+  var cta=(poll.status==='closed'&&poll.event_link)?'<a class="cta" href="'+esc(poll.event_link)+'">Register for the event →</a>':'';
+  var optin='';
+  if(poll.status==='open'){
+    var done=false; try{ done=localStorage.getItem('nmao_poll_optin_'+slug)==='1'; }catch(e){}
+    if(done){ optin='<div class="optin"><div class="oi-done">✓ You\'re on the list — we\'ll email you when this wraps up.</div></div>'; }
+    else{ optin='<div class="optin"><div class="optin-h">Want the result &amp; what\'s next?</div>'+
+      '<input type="text" id="oiName" placeholder="First name (optional)" autocomplete="given-name">'+
+      '<input type="email" id="oiEmail" placeholder="Your email" autocomplete="email">'+
+      '<label class="oi-consent"><input type="checkbox" id="oiConsent"><span>I\'m 18 or older, or a parent/guardian, and I\'m okay to be emailed about this poll. One-tap unsubscribe anytime.</span></label>'+
+      '<button class="oi-btn" id="oiBtn" onclick="pollOptinSubmit()">Keep me posted</button>'+
+      '<div class="oi-msg" id="oiMsg"></div></div>'; }
+  }
+  document.getElementById('card').innerHTML=
+    head+thanks+'<div class="q" style="font-size:22px">'+esc(poll.question)+'</div>'+
+    '<div class="reslabel">Results · '+(r.total||0)+' vote'+((r.total===1)?'':'s')+'</div>'+bars+cta+optin;
+}
+async function pollOptinSubmit(){
+  var email=(document.getElementById('oiEmail').value||'').trim();
+  var name=(document.getElementById('oiName').value||'').trim();
+  var consent=document.getElementById('oiConsent').checked;
+  var msg=document.getElementById('oiMsg');
+  if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msg.style.color='#e08a8a'; msg.textContent='Enter a valid email.'; return; }
+  if(!consent){ msg.style.color='#e08a8a'; msg.textContent='Please tick the consent box.'; return; }
+  var btn=document.getElementById('oiBtn'); btn.disabled=true; btn.textContent='Saving…'; msg.textContent='';
+  var d=await ef('capture-poll-optin',{slug:slug,email:email,name:name,consent:true,device_hash:deviceHash()});
+  if(!d.ok){ msg.style.color='#e08a8a'; msg.textContent=d.error||'Could not save.'; btn.disabled=false; btn.textContent='Keep me posted'; return; }
+  try{ localStorage.setItem('nmao_poll_optin_'+slug,'1'); }catch(e){}
+  var box=document.querySelector('.optin'); if(box) box.innerHTML='<div class="oi-done">✓ You\'re on the list — we\'ll email you when this wraps up.</div>';
+}
+load();
+</script>
+</body>
+</html>

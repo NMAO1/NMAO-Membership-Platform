@@ -738,6 +738,7 @@ body{background:var(--black);color:var(--white);font-family:var(--font-ui);min-h
         <div class="portal-tab"        id="ptab-sessions"    onclick="switchPortalTab('sessions')"><i class="fa-solid fa-person-chalkboard"></i> Sessions</div>
         <div class="portal-tab"        id="ptab-book"        onclick="switchPortalTab('book')"><i class="fa-solid fa-calendar-plus"></i> Book</div>
         <div class="portal-tab"        id="ptab-events"      onclick="switchPortalTab('events')"><i class="fa-solid fa-calendar-star"></i> Events</div>
+        <div class="portal-tab"        id="ptab-polls"       onclick="switchPortalTab('polls')"><i class="fa-solid fa-square-poll-vertical"></i> Polls<span class="tab-badge-notif" id="pollsBadgeNotif" style="display:none">0</span></div>
         <div class="portal-tab"        id="ptab-shop"        onclick="switchPortalTab('shop')"><i class="fa-solid fa-bag-shopping"></i> Shop<span class="shop-badge-notif" id="shopBadgeNotif" style="display:none">0</span></div>
       </div>
 
@@ -890,6 +891,22 @@ body{background:var(--black);color:var(--white);font-family:var(--font-ui);min-h
           <div class="section-label"><i class="fa-solid fa-calendar-star"></i> Upcoming Events</div>
           <p style="font-size:0.82rem;color:var(--muted);font-style:italic;margin-bottom:0.85rem">Register for seminars, belt tests, and special events. Pick your days if the event runs over multiple sessions.</p>
           <div id="eventsList"><div style="color:var(--muted);font-style:italic;font-size:0.85rem"><i class="fa-solid fa-circle-notch fa-spin" style="margin-right:0.5rem"></i>Loading...</div></div>
+        </div>
+      </div>
+
+      <div id="portalTabPolls" style="display:none">
+        <style>
+        .mpoll-opt{display:flex;align-items:center;gap:0.65rem;border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.85rem;margin-bottom:0.5rem;cursor:pointer;font-size:0.92rem;transition:border-color .15s,background .15s}
+        .mpoll-opt.sel{border-color:var(--gold);background:rgba(201,162,74,0.08)}
+        .mpoll-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);flex-shrink:0}
+        .mpoll-opt.sel .mpoll-dot{border-color:var(--gold);background:var(--gold)}
+        .mpoll-vote{width:100%;background:var(--gold);color:var(--black);border:none;border-radius:10px;padding:0.8rem;font-family:var(--font-ui);font-size:0.92rem;font-weight:700;cursor:pointer;margin-top:0.35rem}
+        .mpoll-vote:disabled{opacity:0.6;cursor:default}
+        </style>
+        <div class="portal-section">
+          <div class="section-label"><i class="fa-solid fa-square-poll-vertical"></i> Polls</div>
+          <p style="font-size:0.82rem;color:var(--muted);font-style:italic;margin-bottom:0.85rem">Your dojo wants your input. Tap an answer and submit — it only takes a second.</p>
+          <div id="pollsMemberList"><div style="color:var(--muted);font-style:italic;font-size:0.85rem"><i class="fa-solid fa-circle-notch fa-spin" style="margin-right:0.5rem"></i>Loading...</div></div>
         </div>
       </div>
 
@@ -1825,7 +1842,7 @@ async function buildPortal(s){
   var _mySeq=++_portalBuildSeq;
   try{
   // Reset lazy-load flags each time portal builds
-sessionsLoaded=false;bookLoaded=false;shopLoaded=false;
+sessionsLoaded=false;bookLoaded=false;shopLoaded=false;pollsLoaded=false;
   // Fire badge checks (non-blocking, complete after portal loads)
   checkShopUpdates();
   checkUpdatesNotif();
@@ -2634,6 +2651,7 @@ async function buildAttendance(sid){
 //  Submits via register-public (student_id path). Paid -> stripe-create-checkout.
 // ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ
 var eventsLoaded=false;
+var pollsLoaded=false;
 var _evState={events:[],openId:null,sessions:{},tiers:{},avail:{},tierId:null,picked:[],busy:false};
 function _evEsc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function _evFmtDate(d){ if(!d) return ""; var dt=new Date(d+"T00:00:00"); return dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); }
@@ -2771,7 +2789,7 @@ async function evRegister(id){
 }
 
 function switchPortalTab(tab){
-  var tabs=['schedule','updates','profile','curriculum','progress','sessions','book','events','shop'];
+  var tabs=['schedule','updates','profile','curriculum','progress','sessions','book','events','polls','shop'];
   tabs.forEach(function(t){
     var key=t.charAt(0).toUpperCase()+t.slice(1);
     var panel=document.getElementById('portalTab'+key);
@@ -2786,6 +2804,7 @@ function switchPortalTab(tab){
   if(tab==='sessions'&&!sessionsLoaded){sessionsLoaded=true;buildSessions(currentStudent);buildPacks(currentStudent);}
   if(tab==='book'&&!bookLoaded){bookLoaded=true;buildBook();}
   if(tab==='events'&&!eventsLoaded){eventsLoaded=true;buildEvents(currentStudent);}
+  if(tab==='polls'&&!pollsLoaded){pollsLoaded=true;buildPolls();}
   if(tab==='shop'&&!shopLoaded){shopLoaded=true;buildShop();}
   if(tab==='shop'){clearShopBadge();}
   if(tab==='updates'){clearUpdatesBadge();}
@@ -4326,5 +4345,65 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 *::-webkit-scrollbar-thumb:hover{ background: rgba(var(--accent-rgb),0.4); background-clip: padding-box; }
 
 </style>
+<script>
+// ═══════════════ §POLLS — member portal ═══════════════
+var _mPolls={}, _mSel={};
+function _mEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+async function buildPolls(){
+  var host=document.getElementById('pollsMemberList'); if(!host) return;
+  host.innerHTML='<div style="color:var(--muted);font-style:italic;font-size:.85rem"><i class="fa-solid fa-circle-notch fa-spin" style="margin-right:.5rem"></i>Loading...</div>';
+  try{
+    var r=await sb.rpc('member_polls');
+    if(r.error){ host.innerHTML='<div style="color:#E07070;font-size:.85rem">Could not load polls.</div>'; return; }
+    var polls=(r.data&&r.data.polls)||[];
+    _mPolls={}; _mSel={};
+    polls.forEach(function(p){ _mPolls[p.id]=p; _mSel[p.id]=new Set(p.my_votes||[]); });
+    if(!polls.length){ host.innerHTML=(typeof emptyState==='function')?emptyState('fa-square-poll-vertical','No polls right now — check back soon!'):'<div style="color:var(--muted);font-style:italic;font-size:.85rem">No polls right now.</div>'; return; }
+    host.innerHTML=polls.map(renderMemberPoll).join('');
+    polls.forEach(function(p){ if((p.my_votes||[]).length) loadMemberResults(p.id); });
+  }catch(e){ host.innerHTML='<div style="color:#E07070;font-size:.85rem">Could not load polls.</div>'; }
+}
+function renderMemberPoll(p){
+  var mine=p.my_votes||[], voted=mine.length>0, multi=p.type==='multi';
+  var opts=(p.options||[]).map(function(o){ var sel=mine.indexOf(o.id)>=0; return '<div class="mpoll-opt'+(sel?' sel':'')+'" id="mopt-'+p.id+'-'+o.id+'" onclick="pollPick(\''+p.id+'\',\''+o.id+'\','+(multi?'true':'false')+')"><span class="mpoll-dot"></span><span>'+_mEsc(o.label)+'</span></div>'; }).join('');
+  var closes=p.closes_at?('Closes '+new Date(p.closes_at).toLocaleDateString()):'';
+  return '<div class="portal-section" id="mpoll-'+p.id+'" style="border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1rem">'+
+    '<div style="font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Poll'+(closes?(' · '+closes):'')+'</div>'+
+    '<div style="font-size:1.1rem;margin:.3rem 0 .85rem;color:var(--white)">'+_mEsc(p.question)+'</div>'+
+    (multi?'<div style="font-size:.74rem;color:var(--muted);margin-bottom:.5rem">Pick any that apply</div>':'')+
+    '<div>'+opts+'</div>'+
+    '<button class="mpoll-vote" id="mpollbtn-'+p.id+'" onclick="pollSubmit(\''+p.id+'\')">'+(voted?'Update my vote':'Submit my vote')+'</button>'+
+    '<div id="mpollres-'+p.id+'" style="margin-top:.85rem"></div></div>';
+}
+function pollPick(pollId,optId,multi){
+  var set=_mSel[pollId]||(_mSel[pollId]=new Set());
+  if(multi){ if(set.has(optId)) set.delete(optId); else set.add(optId); }
+  else { set.clear(); set.add(optId); }
+  var p=_mPolls[pollId]||{};
+  (p.options||[]).forEach(function(o){ var el=document.getElementById('mopt-'+pollId+'-'+o.id); if(el) el.classList.toggle('sel',set.has(o.id)); });
+}
+async function pollSubmit(pollId){
+  var ids=Array.from(_mSel[pollId]||[]); if(!ids.length){ alert('Pick an option first.'); return; }
+  var btn=document.getElementById('mpollbtn-'+pollId); var old=btn?btn.innerHTML:''; if(btn){ btn.disabled=true; btn.innerHTML='Saving...'; }
+  try{
+    var r=await sb.rpc('cast_member_vote',{p_poll:pollId,p_option_ids:ids});
+    if(r.error){ alert(r.error.message||'Could not submit your vote.'); if(btn){btn.disabled=false;btn.innerHTML=old;} return; }
+    if(_mPolls[pollId]) _mPolls[pollId].my_votes=ids;
+    if(btn){ btn.disabled=false; btn.innerHTML='Update my vote'; }
+    await loadMemberResults(pollId);
+  }catch(e){ alert('Could not submit your vote.'); if(btn){btn.disabled=false;btn.innerHTML=old;} }
+}
+async function loadMemberResults(pollId){
+  var host=document.getElementById('mpollres-'+pollId); if(!host) return;
+  try{
+    var r=await sb.rpc('poll_results_for_member',{p_poll:pollId});
+    if(r.error||!r.data){ host.innerHTML=''; return; }
+    var d=r.data, total=d.total||0, opts=d.options||[];
+    var max=Math.max.apply(null,[1].concat(opts.map(function(o){return o.votes||0;})));
+    host.innerHTML='<div style="font-size:.66rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:.2rem 0 .5rem">Results · '+total+' vote'+(total===1?'':'s')+'</div>'+
+      opts.map(function(o){ var w=Math.round((o.votes||0)/max*100); return '<div style="display:grid;grid-template-columns:1fr auto;gap:.6rem;align-items:center;margin-bottom:.4rem"><div><div style="font-size:.82rem;margin-bottom:.2rem">'+_mEsc(o.label)+'</div><div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden"><div style="height:100%;width:'+w+'%;background:var(--gold)"></div></div></div><div style="font-size:.8rem;font-weight:700;color:var(--muted)">'+(o.votes||0)+'</div></div>'; }).join('');
+  }catch(e){ host.innerHTML=''; }
+}
+</script>
 </body>
 </html>

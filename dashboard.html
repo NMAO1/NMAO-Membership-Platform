@@ -619,6 +619,7 @@ setTimeout(function(){if(window.hideBootSplash)window.hideBootSplash();},12000);
     <div class="nav-item" id="nav-classes"   onclick="navigate('classes',this)"><i class="fa-solid fa-calendar-week nav-icon"></i> All Classes</div>
     <div class="nav-item" id="nav-sessions"  onclick="navigate('sessions',this)"><i class="fa-solid fa-user-clock nav-icon"></i> Sessions</div>
     <div class="nav-item" id="nav-events"    onclick="navigate('events',this)"><i class="fa-solid fa-calendar-days nav-icon"></i> Events</div>
+    <div class="nav-item" id="nav-polls"     onclick="navigate('polls',this)"><i class="fa-solid fa-square-poll-vertical nav-icon"></i> Polls</div>
     
     <div class="nav-section-label">Programs</div>
     <div class="nav-item" id="nav-programs"    onclick="navigate('programs',this)"><i class="fa-solid fa-layer-group nav-icon"></i> Programs</div>
@@ -1027,6 +1028,22 @@ setTimeout(function(){if(window.hideBootSplash)window.hideBootSplash();},12000);
       </div>
     </div>
     
+    <!-- ═══════════════ §PAGE-POLLS ═══════════════ -->
+    <div class="page" id="page-polls">
+      <div class="content-heading">
+        <h2>Polls</h2>
+        <div class="rule-h"></div>
+        <button class="panel-action" onclick="openPollBuilder()"><i class="fa-solid fa-plus"></i> New Poll</button>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);font-style:italic;margin-bottom:1.25rem">Ask your members a question — a class night, a seminar date, interest in a new program. Pick the winner, turn it into an event, and follow up by email.</p>
+      <div style="display:flex;border-bottom:1px solid var(--border);margin-bottom:1.5rem;flex-wrap:wrap">
+        <button class="comm-tab active" id="pltab-open"   onclick="switchPollTab('open')"><i class="fa-solid fa-circle-dot"></i> Open</button>
+        <button class="comm-tab"        id="pltab-draft"  onclick="switchPollTab('draft')"><i class="fa-solid fa-pen-ruler"></i> Drafts</button>
+        <button class="comm-tab"        id="pltab-closed" onclick="switchPollTab('closed')"><i class="fa-solid fa-flag-checkered"></i> Closed</button>
+      </div>
+      <div id="pollsList"><div style="color:var(--muted);font-style:italic;font-size:0.85rem">Loading…</div></div>
+    </div>
+
     <!-- ═══════════════ §PAGE-PROGRAMS ═══════════════ -->
     <div class="page" id="page-programs">
       <div class="content-heading"><h2>Programs</h2><button class="help-hint-inline" onclick="openHelpPopover('programs',this)" title="Help">?</button><div class="rule-h"></div><button class="panel-action" onclick="openAddProgram()"><i class="fa-solid fa-plus"></i> Add Program</button></div>
@@ -5923,7 +5940,7 @@ function navigate(page,el){
   document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
   var t=document.getElementById('page-'+page); if(t) t.classList.add('active');
   if(el){el.classList.add('active');}else{var navEl=document.getElementById('nav-'+page);if(navEl)navEl.classList.add('active');}
-  var titles={home:'Dashboard',schedule:"Today's Schedule",classes:'All Classes',sessions:'Sessions',programs:'Programs',belts:'Belt Systems',belttests:'Belt Tests',memberships:'Memberships',members:'Members',leads:'Leads',families:'Families',instructors:'Instructors',retail:'Retail',payments:'Payments',communications:'Communications',analytics:'Analytics',settings:'Settings',billing:'Billing',shareembed:'Share & Embed',integrations:'Integrations',growth:'Growth Engine'};
+  var titles={home:'Dashboard',schedule:"Today's Schedule",classes:'All Classes',sessions:'Sessions',events:'Events',polls:'Polls',programs:'Programs',belts:'Belt Systems',belttests:'Belt Tests',memberships:'Memberships',members:'Members',leads:'Leads',families:'Families',instructors:'Instructors',retail:'Retail',payments:'Payments',communications:'Communications',analytics:'Analytics',settings:'Settings',billing:'Billing',shareembed:'Share & Embed',integrations:'Integrations',growth:'Growth Engine'};
   document.getElementById('pageTitle').textContent=titles[page]||page;
   // §TAB-TITLE — browser tab reads "School · Section"
   try{ var _sn=(typeof schoolData!=='undefined'&&schoolData&&schoolData.name)?schoolData.name:'NMAO'; document.title=_sn+' · '+(titles[page]||page); }catch(_e){}
@@ -5944,6 +5961,7 @@ if(page==='sessions')    { renderSessionTypes(); renderSessionPacks(); }
   if(page==='communications') { if(window.switchCommTab) switchCommTab('broadcast'); loadSmsInbox(); }
   if(page==='payments') { loadPaymentsLedger(); }
   if(page==='billing')  { if(window.renderAccreditationCard) renderAccreditationCard(); }
+  if(page==='polls')    { if(window.renderPolls) renderPolls(); }
 }
 
 // ── §PAYMENTS LEDGER + DISCOUNT REVIEW ──────────────────────────────────────
@@ -22837,6 +22855,285 @@ button:disabled,.btn:disabled,.btn-sm:disabled,.panel-action:disabled{ opacity: 
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
   window.addEventListener('focus', check);
 })();
+</script>
+
+<!-- ═══════════════ §POLLS UI ═══════════════ -->
+<style>
+  .pb-label{display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 .4rem}
+  .pb-type{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-size:.82rem;font-weight:600;padding:.5rem .9rem;border-radius:8px;cursor:pointer}
+  .pb-type.pb-on{background:rgba(201,162,74,.14);border-color:var(--gold);color:var(--gold)}
+  #pollBuilderModal .pb-sect{margin-bottom:1.1rem}
+</style>
+<div class="modal-overlay" id="pollBuilderModal">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;width:min(900px,95vw);max-height:92vh;display:flex;flex-direction:column">
+    <div class="modal-header"><div class="modal-title" id="pollBuilderTitle">New Poll</div><button class="modal-close" onclick="closePollBuilder()">✕</button></div>
+    <div class="modal-body">
+      <div class="pb-sect"><label class="pb-label">Question</label><input id="pbQuestion" type="text" placeholder="e.g. What date works for the Weapons Seminar?" style="width:100%;padding:.65rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--white);font-size:.95rem"></div>
+      <div class="pb-sect"><label class="pb-label">Poll type</label>
+        <div id="pbTypeSeg" style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button type="button" class="pb-type" id="pbtype-date"   onclick="setPollType('date')">📅 Date picker</button>
+          <button type="button" class="pb-type" id="pbtype-single" onclick="setPollType('single')">Single choice</button>
+          <button type="button" class="pb-type" id="pbtype-multi"  onclick="setPollType('multi')">Multiple choice</button>
+          <button type="button" class="pb-type" id="pbtype-yesno"  onclick="setPollType('yesno')">Yes / No</button>
+        </div>
+      </div>
+      <div class="pb-sect"><label class="pb-label" id="pbOptLabel">Options</label><div id="pbOptions"></div>
+        <button type="button" id="pbAddOpt" class="panel-action" style="padding:.4rem .8rem;font-size:.8rem;background:transparent;border:1px dashed var(--border);color:var(--gold)" onclick="pbAddOption()"><i class="fa-solid fa-plus"></i> Add option</button>
+      </div>
+      <div class="pb-sect" style="display:flex;gap:1rem;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px"><label class="pb-label">Audience</label><select id="pbAudience" style="width:100%;padding:.6rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--white)"></select></div>
+        <div style="flex:1;min-width:200px"><label class="pb-label">Closes</label><input id="pbCloses" type="datetime-local" style="width:100%;padding:.6rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--white)"></div>
+      </div>
+      <div class="pb-sect">
+        <label class="pb-label">Who can vote</label>
+        <div id="pbVisSeg" style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button type="button" class="pb-type" id="pbvis-members" onclick="setPollVisibility('members')">🔒 Members only</button>
+          <button type="button" class="pb-type" id="pbvis-public"  onclick="setPollVisibility('public')">🌐 Shareable (public link)</button>
+        </div>
+        <div id="pbShareBox" style="display:none;margin-top:.7rem;padding:.7rem .85rem;background:var(--bg);border:1px solid var(--border);border-radius:8px">
+          <div style="font-size:.74rem;color:var(--muted);margin-bottom:.4rem">The poll still shows in your members' app <em>and</em> anyone with this link can vote — post it to social, print the QR on a flyer. Member votes stay attributed; public votes are tracked separately. The public link appears after you publish.</div>
+          <div id="pbShareLinkRow" style="display:none;align-items:center;gap:.5rem;flex-wrap:wrap">
+            <input id="pbShareLink" type="text" readonly style="flex:1;min-width:220px;padding:.5rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--white);font-size:.82rem">
+            <button type="button" class="panel-action" style="padding:.45rem .8rem;font-size:.8rem" onclick="pbCopyShareLink(this)"><i class="fa-solid fa-copy"></i> Copy</button>
+          </div>
+        </div>
+      </div>
+      <div class="pb-sect" style="border-top:1px solid var(--border);padding-top:1rem">
+        <div class="pb-label" style="color:var(--gold);margin-bottom:.6rem">Follow-up email <span style="color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400">· sent when the poll closes, to members who voted &amp; are subscribed</span></div>
+        <div style="display:flex;gap:.75rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:.6rem">
+          <div style="min-width:160px"><label class="pb-label">Voice</label><select id="pbVoice" style="width:100%;padding:.55rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--white)"><option value="marketing">Marketing</option><option value="friendly">Friendly</option><option value="professional">Professional</option><option value="concise">Concise</option></select></div>
+          <button type="button" class="panel-action" style="padding:.6rem 1rem;font-size:.85rem" onclick="genPollEmail(this)"><i class="fa-solid fa-wand-magic-sparkles"></i> Draft with AI</button>
+        </div>
+        <input id="pbSubject" type="text" placeholder="Subject" style="width:100%;padding:.55rem;margin-bottom:.5rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--white)">
+        <textarea id="pbBody" rows="6" placeholder="Email body" style="width:100%;padding:.55rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--white);font-family:inherit"></textarea>
+        <div style="font-size:.72rem;color:var(--muted);margin:.45rem 0">Merge tags fill in on send: <code>{{first_name}}</code> <code>{{winning_option}}</code> <code>{{event_date}}</code> <code>{{register_link}}</code> <code>{{school_name}}</code></div>
+        <button type="button" id="pbApproveBtn" class="panel-action" style="padding:.5rem 1rem;font-size:.85rem" onclick="toggleApprove()"><i class="fa-regular fa-circle"></i> Approve to send</button>
+      </div>
+    </div>
+    <div style="padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap">
+      <button class="panel-action" style="background:transparent;border:1px solid var(--border);color:var(--white)" onclick="savePoll(false)">Save draft</button>
+      <button class="panel-action" onclick="savePoll(true)"><i class="fa-solid fa-paper-plane"></i> Publish poll</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="pollResultsModal">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;width:min(760px,95vw);max-height:92vh;display:flex;flex-direction:column">
+    <div class="modal-header"><div class="modal-title" id="prTitle">Results</div><button class="modal-close" onclick="closePollResults()">✕</button></div>
+    <div class="modal-body" id="prBody"></div>
+  </div>
+</div>
+<script>
+// ═══════════════ §POLLS — dashboard logic ═══════════════
+var _polls=[], _pollVotes={}, _pollOptins={}, _pollTab='open', _pb=null;
+function _pEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function _pFmtDate(d){ try{ return new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }catch(e){ return d; } }
+function _pToLocal(iso){ try{ var d=new Date(iso),p=function(n){return String(n).padStart(2,'0');}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }catch(e){ return ''; } }
+function _pollBadge(s){ var c={open:['#67a65e','Open'],draft:['#b8902a','Draft'],closed:['#8a8a8a','Closed'],archived:['#8a8a8a','Archived']}[s]||['#8a8a8a',s]; return '<span style="font-size:.64rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:'+c[0]+';border:1px solid '+c[0]+';border-radius:999px;padding:.1rem .5rem">'+c[1]+'</span>'; }
+function _pWinner(opts,counts){ return opts.slice().sort(function(a,b){ var dc=(counts[b.id]||0)-(counts[a.id]||0); if(dc)return dc; var ad=(a.value_meta&&a.value_meta.date)||'',bd=(b.value_meta&&b.value_meta.date)||''; if(ad&&bd&&ad!==bd)return ad<bd?-1:1; return (a.sort||0)-(b.sort||0); })[0]; }
+
+window.renderPolls=async function(){ await _loadPolls(); };
+async function _loadPolls(){
+  var host=document.getElementById('pollsList'); if(!host) return;
+  try{
+    var r=await sb.from('polls').select('*, poll_options(id,label,value_meta,sort), poll_followups(id,trigger,voice,subject,body_template,status,sent_count)').eq('school_id',SID).order('created_at',{ascending:false});
+    if(r.error){ host.innerHTML='<div style="color:var(--muted)">Could not load polls.</div>'; return; }
+    _polls=r.data||[];
+    var ids=_polls.map(function(p){return p.id;}); _pollVotes={}; _pollOptins={};
+    if(ids.length){ var v=await sb.from('poll_votes').select('poll_id,option_id,voter_uid,voter_email,voter_name,student_id,voter_kind,created_at').in('poll_id',ids); (v.data||[]).forEach(function(row){ (_pollVotes[row.poll_id]=_pollVotes[row.poll_id]||[]).push(row); });
+      try{ var oi=await sb.from('poll_optins').select('poll_id,lead_id').in('poll_id',ids); (oi.data||[]).forEach(function(row){ _pollOptins[row.poll_id]=(_pollOptins[row.poll_id]||0)+1; }); }catch(e){} }
+    _renderPollsList();
+  }catch(e){ host.innerHTML='<div style="color:var(--muted)">Could not load polls.</div>'; }
+}
+window.switchPollTab=function(t){ _pollTab=t; ['open','draft','closed'].forEach(function(x){ var b=document.getElementById('pltab-'+x); if(b) b.classList.toggle('active',x===t); }); _renderPollsList(); };
+function _renderPollsList(){
+  var host=document.getElementById('pollsList'); if(!host) return;
+  var want=_pollTab==='open'?['open']:_pollTab==='draft'?['draft']:['closed','archived'];
+  var list=_polls.filter(function(p){ return want.indexOf(p.status)>=0; });
+  if(!list.length){ host.innerHTML='<div style="color:var(--muted);font-style:italic;font-size:.9rem">No '+_pollTab+' polls yet.</div>'; return; }
+  host.innerHTML=list.map(function(p){
+    var votes=_pollVotes[p.id]||[]; var voters=new Set(votes.map(function(v){return v.voter_uid||v.voter_email;})).size;
+    var typeLabel={date:'Date picker',single:'Single choice',multi:'Multiple choice',yesno:'Yes / No'}[p.type]||p.type;
+    var closes=p.closes_at?('Closes '+new Date(p.closes_at).toLocaleDateString()):'No close date';
+    var actions='';
+    if(p.status==='open'||p.status==='closed') actions+='<button class="panel-action" style="padding:.45rem .9rem;font-size:.8rem" onclick="openPollResults(\''+p.id+'\')"><i class="fa-solid fa-chart-simple"></i> Results</button>';
+    if(p.status==='draft') actions+='<button class="panel-action" style="padding:.45rem .9rem;font-size:.8rem" onclick="openPollBuilder(\''+p.id+'\')"><i class="fa-solid fa-pen"></i> Edit</button>';
+    return '<div style="border:1px solid var(--border);border-radius:12px;padding:1rem 1.15rem;margin-bottom:.85rem;background:var(--surface)">'+
+      '<div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap"><span style="font-weight:600;font-size:1rem">'+_pEsc(p.title||p.question)+'</span>'+_pollBadge(p.status)+'<span style="margin-left:auto;display:flex;gap:.5rem">'+actions+'</span></div>'+
+      '<div style="font-size:.82rem;color:var(--muted);margin-top:.35rem">'+typeLabel+' · '+closes+' · '+voters+' vote'+(voters===1?'':'s')+'</div></div>';
+  }).join('');
+}
+
+window.openPollBuilder=async function(id){
+  if(!allPrograms||!allPrograms.length){ try{ var pr=await sb.from('programs').select('id,name').eq('school_id',SID).eq('active',true).order('name'); allPrograms=pr.data||[]; }catch(e){} }
+  var ex=id?_polls.find(function(p){return p.id===id;}):null;
+  if(ex){ _pb={ id:ex.id, type:ex.type, question:ex.question, title:ex.title, audience:ex.audience||{type:'all'}, visibility:ex.visibility||'members', public_slug:ex.public_slug||null, closes_at:ex.closes_at, options:(ex.poll_options||[]).slice().sort(function(a,b){return a.sort-b.sort;}).map(function(o){return {label:o.label,date:(o.value_meta&&o.value_meta.date)||''};}), followup:(ex.poll_followups&&ex.poll_followups[0])||null }; }
+  else { _pb={ id:null, type:'date', question:'', title:'', audience:{type:'all'}, visibility:'members', public_slug:null, closes_at:'', options:[{label:'',date:''},{label:'',date:''}], followup:null }; }
+  if(!_pb.options.length) _pb.options=[{label:'',date:''},{label:'',date:''}];
+  document.getElementById('pollBuilderTitle').textContent=ex?'Edit Poll':'New Poll';
+  document.getElementById('pbQuestion').value=_pb.question||'';
+  document.getElementById('pbCloses').value=_pb.closes_at?_pToLocal(_pb.closes_at):'';
+  var fu=_pb.followup||{}; document.getElementById('pbVoice').value=fu.voice||'friendly'; document.getElementById('pbSubject').value=fu.subject||''; document.getElementById('pbBody').value=fu.body_template||'';
+  _pb.approved=(fu.status==='approved'); _pApproveUI();
+  _pAudienceSelect(); setPollType(_pb.type); setPollVisibility(_pb.visibility);
+  document.getElementById('pollBuilderModal').classList.add('active');
+};
+window.closePollBuilder=function(){ document.getElementById('pollBuilderModal').classList.remove('active'); };
+function _pPublicUrl(slug){ return 'https://app.nmao.us/poll.html?p='+slug; }
+function _pNewSlug(){ return Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6); }
+window.setPollVisibility=function(v){ _pb.visibility=v; ['members','public'].forEach(function(x){ var b=document.getElementById('pbvis-'+x); if(b) b.classList.toggle('pb-on',x===v); });
+  var box=document.getElementById('pbShareBox'); if(box) box.style.display=(v==='public')?'block':'none';
+  var row=document.getElementById('pbShareLinkRow'); if(row){ if(v==='public'&&_pb.public_slug){ row.style.display='flex'; document.getElementById('pbShareLink').value=_pPublicUrl(_pb.public_slug); } else { row.style.display='none'; } }
+};
+window.pbCopyShareLink=function(btn){ var el=document.getElementById('pbShareLink'); if(!el||!el.value)return; el.select(); try{ navigator.clipboard.writeText(el.value); }catch(e){ document.execCommand('copy'); } var o=btn.innerHTML; btn.innerHTML='<i class="fa-solid fa-check"></i> Copied'; setTimeout(function(){btn.innerHTML=o;},1500); };
+window.setPollType=function(t){ _pb.type=t; ['date','single','multi','yesno'].forEach(function(x){ var b=document.getElementById('pbtype-'+x); if(b) b.classList.toggle('pb-on',x===t); });
+  var lbl={date:'Dates offered',single:'Choices (pick one)',multi:'Choices (pick any)',yesno:'Answers'}[t]; var le=document.getElementById('pbOptLabel'); if(le) le.textContent=lbl;
+  if(t==='yesno') _pb.options=[{label:'Yes'},{label:'No'}];
+  else if(!_pb.options||!_pb.options.length) _pb.options=[{label:'',date:''},{label:'',date:''}];
+  _renderPbOptions();
+};
+function _renderPbOptions(){
+  var host=document.getElementById('pbOptions'), t=_pb.type; var add=document.getElementById('pbAddOpt'); if(add) add.style.display=(t==='yesno')?'none':'inline-flex';
+  host.innerHTML=(_pb.options||[]).map(function(o,i){
+    var del=(t==='yesno')?'':'<button type="button" class="modal-close" onclick="pbDelOpt('+i+')">✕</button>';
+    if(t==='date') return '<div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem"><input type="date" value="'+_pEsc(o.date||'')+'" onchange="pbSetOptDate('+i+',this.value)" style="flex:1;padding:.55rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--white)">'+del+'</div>';
+    var ro=(t==='yesno')?'readonly':'';
+    return '<div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem"><input type="text" value="'+_pEsc(o.label||'')+'" '+ro+' placeholder="Option" oninput="pbSetOptLabel('+i+',this.value)" style="flex:1;padding:.55rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--white)">'+del+'</div>';
+  }).join('');
+}
+window.pbSetOptLabel=function(i,v){ _pb.options[i].label=v; };
+window.pbSetOptDate=function(i,v){ _pb.options[i].date=v; };
+window.pbDelOpt=function(i){ _pb.options.splice(i,1); if(!_pb.options.length) _pb.options.push({label:'',date:''}); _renderPbOptions(); };
+window.pbAddOption=function(){ _pb.options.push({label:'',date:''}); _renderPbOptions(); };
+function _pAudienceSelect(){ var sel=document.getElementById('pbAudience'); var o='<option value="all">Whole school</option><option value="adults">Adults only (18+)</option>'; (allPrograms||[]).forEach(function(p){ o+='<option value="program:'+p.id+'">Program: '+_pEsc(p.name)+'</option>'; }); sel.innerHTML=o; var a=_pb.audience||{type:'all'}; sel.value=a.type==='program'?('program:'+a.program_id):a.type; }
+function _pReadAudience(){ var v=document.getElementById('pbAudience').value; if(v.indexOf('program:')===0) return {type:'program',program_id:v.slice(8)}; return {type:v}; }
+window.toggleApprove=function(){ _pb.approved=!_pb.approved; _pApproveUI(); };
+function _pApproveUI(){ var b=document.getElementById('pbApproveBtn'); if(!b)return; if(_pb.approved){ b.innerHTML='<i class="fa-solid fa-circle-check"></i> Approved to send'; b.style.background='#2e5e34'; b.style.borderColor='#2e5e34'; } else { b.innerHTML='<i class="fa-regular fa-circle"></i> Approve to send'; b.style.background=''; } }
+
+window.genPollEmail=async function(btn){
+  if(!document.getElementById('pbQuestion').value.trim()){ alert('Add a question first.'); return; }
+  if(!_pb.id){ var saved=await _persistPoll('draft',true); if(!saved) { alert('Save the poll first, then draft the email.'); return; } }
+  var old=btn.innerHTML; btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Writing…';
+  try{
+    var r=await fetch(SURL+'/functions/v1/generate-poll-email',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await authToken())},body:JSON.stringify({poll_id:_pb.id,voice:document.getElementById('pbVoice').value})});
+    var d=await r.json().catch(function(){return{};});
+    if(!d.ok) alert(d.error||'Could not draft the email.');
+    else{ document.getElementById('pbSubject').value=d.subject||''; document.getElementById('pbBody').value=d.body||''; _pb.approved=false; _pApproveUI(); }
+  }catch(e){ alert('Could not reach the writer.'); }
+  btn.disabled=false; btn.innerHTML=old;
+};
+
+async function _persistPoll(status,silent){
+  var q=document.getElementById('pbQuestion').value.trim(); if(!q){ if(!silent)alert('Add a question.'); return null; }
+  _pb.question=q; _pb.title=q.slice(0,80); _pb.audience=_pReadAudience();
+  var cv=document.getElementById('pbCloses').value; _pb.closes_at=cv?new Date(cv).toISOString():null;
+  var opts=(_pb.options||[]).map(function(o,i){ var label=_pb.type==='date'?(o.date?_pFmtDate(o.date):''):(o.label||'').trim(); return {label:label,value_meta:(_pb.type==='date'&&o.date)?{date:o.date}:{},sort:i}; }).filter(function(o){return o.label;});
+  if(status==='open'&&opts.length<2){ if(!silent)alert('Add at least two options.'); return null; }
+  var uid=null; try{ var uu=await sb.auth.getUser(); uid=uu.data.user.id; }catch(e){}
+  var vis=(_pb.visibility==='public')?'public':'members';
+  if(vis==='public'&&!_pb.public_slug) _pb.public_slug=_pNewSlug();
+  var row={ school_id:SID, title:_pb.title, question:_pb.question, type:_pb.type, audience:_pb.audience, visibility:vis, public_slug:(vis==='public'?_pb.public_slug:null), status:status, results_visible_to_members:'after_vote', closes_at:_pb.closes_at };
+  var pollId=_pb.id;
+  if(pollId){ var up=await sb.from('polls').update(row).eq('id',pollId); if(up.error){ if(!silent)alert('Save failed: '+up.error.message); return null; } }
+  else{ row.created_by=uid; var ins=await sb.from('polls').insert(row).select('id').single(); if(ins.error){ if(!silent)alert('Save failed: '+ins.error.message); return null; } pollId=ins.data.id; _pb.id=pollId; }
+  await sb.from('poll_options').delete().eq('poll_id',pollId);
+  if(opts.length) await sb.from('poll_options').insert(opts.map(function(o){ o.poll_id=pollId; return o; }));
+  var subj=document.getElementById('pbSubject').value.trim(), body=document.getElementById('pbBody').value.trim(), voice=document.getElementById('pbVoice').value;
+  if(subj||body){
+    var fuRow={ poll_id:pollId, trigger:'on_close', voice:voice, subject:subj, body_template:body, status:(_pb.approved?'approved':'draft'), approved_by:(_pb.approved?uid:null), approved_at:(_pb.approved?new Date().toISOString():null) };
+    var exf=await sb.from('poll_followups').select('id').eq('poll_id',pollId).limit(1).maybeSingle();
+    if(exf&&exf.data) await sb.from('poll_followups').update(fuRow).eq('id',exf.data.id); else await sb.from('poll_followups').insert(fuRow);
+  }
+  return pollId;
+}
+window.savePoll=async function(publish){ var id=await _persistPoll(publish?'open':'draft',false); if(id){ closePollBuilder(); await _loadPolls(); switchPollTab(publish?'open':'draft'); } };
+
+window.openPollResults=async function(id){
+  var p=_polls.find(function(x){return x.id===id;}); if(!p) return;
+  var votes=_pollVotes[id]||[]; var opts=(p.poll_options||[]).slice().sort(function(a,b){return a.sort-b.sort;});
+  var counts={}; votes.forEach(function(v){ counts[v.option_id]=(counts[v.option_id]||0)+1; });
+  var max=Math.max.apply(null,[1].concat(opts.map(function(o){return counts[o.id]||0;})));
+  var voters=new Set(votes.map(function(v){return v.voter_uid||v.voter_email;}));
+  var winner=_pWinner(opts,counts);
+  var bars=opts.map(function(o){ var c=counts[o.id]||0,w=Math.round(c/max*100),isW=winner&&o.id===winner.id&&c>0; return '<div style="display:grid;grid-template-columns:140px 1fr auto;gap:.75rem;align-items:center;margin-bottom:.6rem"><div style="font-size:.85rem">'+_pEsc(o.label)+(isW?' <span style="font-size:.58rem;font-weight:700;color:#201700;background:var(--gold);border-radius:4px;padding:.05rem .4rem">WINNER</span>':'')+'</div><div style="height:20px;background:var(--bg);border-radius:6px;overflow:hidden"><div style="height:100%;width:'+w+'%;background:linear-gradient(90deg,#9a7a2a,var(--gold))"></div></div><div style="font-weight:700;font-variant-numeric:tabular-nums">'+c+'</div></div>'; }).join('');
+  var seen={},rows='';
+  votes.forEach(function(v){ var k=v.voter_uid||v.voter_email; if(seen[k])return; seen[k]=1; var o=opts.find(function(x){return x.id===v.option_id;}); rows+='<tr><td style="padding:.5rem;border-bottom:1px solid var(--border)">'+_pEsc(v.voter_name||v.voter_email||'Member')+'</td><td style="padding:.5rem;border-bottom:1px solid var(--border)">'+_pEsc(o?o.label:'')+'</td><td style="padding:.5rem;border-bottom:1px solid var(--border);color:var(--muted);font-size:.8rem">'+_pEsc(v.voter_email||'')+'</td></tr>'; });
+  var acts='';
+  if(winner) acts+='<button class="panel-action" onclick="pollCreateEvent(\''+id+'\')"'+(p.linked_event_id?' disabled style="opacity:.5"':'')+'><i class="fa-solid fa-calendar-plus"></i> '+(p.linked_event_id?'Event created':'Create event · '+_pEsc(winner.label))+'</button>';
+  acts+='<button class="panel-action" style="background:transparent;border:1px solid var(--border);color:var(--white)" onclick="pollEmailVoters(\''+id+'\')"><i class="fa-solid fa-envelope"></i> Email voters</button>';
+  acts+='<button class="panel-action" style="background:transparent;border:1px solid var(--border);color:var(--white)" onclick="pollExportCsv(\''+id+'\')"><i class="fa-solid fa-file-csv"></i> Export CSV</button>';
+  if(p.status==='open') acts+='<button class="panel-action" style="background:transparent;border:1px solid var(--border);color:var(--white)" onclick="pollClosePoll(\''+id+'\')"><i class="fa-solid fa-flag-checkered"></i> Close poll</button>';
+  var pubVotes=votes.filter(function(v){return v.voter_kind==='public';}).length;
+  var memVotes=voters.size-pubVotes; if(memVotes<0)memVotes=0;
+  var optins=_pollOptins[id]||0;
+  var splitTxt=(p.visibility==='public')?(' · '+memVotes+' member / '+pubVotes+' public'):'';
+  var shareBlk='';
+  if(p.visibility==='public'&&p.public_slug){ var purl=_pPublicUrl(p.public_slug); var ogurl=SURL+'/functions/v1/poll-og?p='+encodeURIComponent(p.public_slug);
+    var fb='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(ogurl);
+    var tw='https://twitter.com/intent/tweet?text='+encodeURIComponent((p.question||'Cast your vote'))+'&url='+encodeURIComponent(ogurl);
+    shareBlk='<div style="margin-bottom:1rem;padding:.7rem .85rem;background:var(--bg);border:1px solid var(--border);border-radius:8px"><div style="font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:.4rem">🌐 Public link</div>'+
+      '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><input type="text" readonly value="'+_pEsc(purl)+'" id="prShareLink" style="flex:1;min-width:200px;padding:.5rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--white);font-size:.82rem"><button class="panel-action" style="padding:.45rem .8rem;font-size:.8rem" onclick="prCopyShareLink(this)"><i class="fa-solid fa-copy"></i> Copy</button></div>'+
+      '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem">'+
+        '<button class="panel-action" style="padding:.4rem .75rem;font-size:.78rem;background:transparent;border:1px solid var(--border);color:var(--white)" onclick="pollShareQr(\''+id+'\')"><i class="fa-solid fa-qrcode"></i> QR code</button>'+
+        '<a class="panel-action" style="padding:.4rem .75rem;font-size:.78rem;background:transparent;border:1px solid var(--border);color:var(--white);text-decoration:none" href="'+fb+'" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i> Facebook</a>'+
+        '<a class="panel-action" style="padding:.4rem .75rem;font-size:.78rem;background:transparent;border:1px solid var(--border);color:var(--white);text-decoration:none" href="'+tw+'" target="_blank" rel="noopener"><i class="fa-brands fa-x-twitter"></i> Post</a>'+
+      '</div>'+
+      (optins?'<div style="font-size:.74rem;color:var(--muted);margin-top:.5rem"><i class="fa-solid fa-user-plus" style="color:var(--gold)"></i> '+optins+' opt-in'+(optins===1?'':'s')+' → Lead'+(optins===1?'':'s')+' (see the Leads tab).</div>':'')+'</div>';
+  }
+  document.getElementById('prTitle').textContent=p.title||p.question;
+  document.getElementById('prBody').innerHTML=
+    '<div style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">'+_pollBadge(p.status)+' &nbsp; '+voters.size+' voter'+(voters.size===1?'':'s')+splitTxt+(p.closes_at?(' · closes '+new Date(p.closes_at).toLocaleDateString()):'')+'</div>'+
+    shareBlk+
+    (bars||'<div style="color:var(--muted);font-style:italic">No options.</div>')+
+    '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:1.25rem 0">'+acts+'</div>'+
+    (p.linked_event_id?'<div style="font-size:.8rem;color:var(--muted);margin-bottom:1rem"><i class="fa-solid fa-circle-check" style="color:#67a65e"></i> Linked to an event — the follow-up email sends members to its registration page.</div>':'')+
+    '<div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:.5rem 0">Who voted <span style="text-transform:none;letter-spacing:0">· owner-only, members never see this</span></div>'+
+    (rows?'<table style="width:100%;border-collapse:collapse;font-size:.85rem"><thead><tr><th style="text-align:left;padding:.5rem;color:var(--muted);font-size:.68rem;text-transform:uppercase">Voter</th><th style="text-align:left;padding:.5rem;color:var(--muted);font-size:.68rem;text-transform:uppercase">Picked</th><th style="text-align:left;padding:.5rem;color:var(--muted);font-size:.68rem;text-transform:uppercase">Email</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div style="color:var(--muted);font-style:italic;font-size:.85rem">No votes yet.</div>');
+  document.getElementById('pollResultsModal').classList.add('active');
+};
+window.closePollResults=function(){ document.getElementById('pollResultsModal').classList.remove('active'); };
+window.prCopyShareLink=function(btn){ var el=document.getElementById('prShareLink'); if(!el)return; el.select(); try{ navigator.clipboard.writeText(el.value); }catch(e){ try{document.execCommand('copy');}catch(_){} } var o=btn.innerHTML; btn.innerHTML='<i class="fa-solid fa-check"></i> Copied'; setTimeout(function(){btn.innerHTML=o;},1500); };
+window.pollShareQr=function(id){ var p=_polls.find(function(x){return x.id===id;}); if(!p||!p.public_slug)return; var url=_pPublicUrl(p.public_slug);
+  if(typeof openQrModal==='function'){ openQrModal({title:'Poll QR — '+(p.title||'Poll'),url:url,filenameBase:'poll-'+p.public_slug+'-qr',flyerText:_pEsc(p.question||'Scan to vote')}); }
+  else { window.open(url,'_blank'); } };
+
+window.pollCreateEvent=async function(id){
+  var p=_polls.find(function(x){return x.id===id;}); if(!p||p.linked_event_id) return;
+  var votes=_pollVotes[id]||[],opts=(p.poll_options||[]).slice(),counts={}; votes.forEach(function(v){counts[v.option_id]=(counts[v.option_id]||0)+1;});
+  var winner=_pWinner(opts,counts); if(!winner){ alert('No winning option yet.'); return; }
+  if(!confirm('Create an event "'+(p.title||p.question)+'"'+((winner.value_meta&&winner.value_meta.date)?(' on '+winner.label):'')+'? You can add pricing and details afterward under Events.')) return;
+  var evt={ school_id:SID, title:(p.title||p.question).slice(0,120), description:'Created from a member poll.', event_type:'seminar', show_on_portal:true, active:true, registration_status:'open' };
+  if(winner.value_meta&&winner.value_meta.date) evt.event_date=winner.value_meta.date;
+  var ins=await sb.from('events').insert(evt).select('id').single();
+  if(ins.error){ alert('Could not create event: '+ins.error.message); return; }
+  await sb.from('polls').update({linked_event_id:ins.data.id}).eq('id',id); p.linked_event_id=ins.data.id;
+  alert('Event created — find it under Events to add pricing and details.'); openPollResults(id);
+};
+window.pollEmailVoters=async function(id){
+  var p=_polls.find(function(x){return x.id===id;}); var fu=(p.poll_followups&&p.poll_followups[0]);
+  if(!fu||fu.status!=='approved'){ alert('Approve the follow-up email first — edit the poll, write it, then “Approve to send”.'); return; }
+  if(!confirm('Send the follow-up email now to members who voted and are subscribed?')) return;
+  try{
+    var r=await fetch(SURL+'/functions/v1/send-poll-followup',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await authToken())},body:JSON.stringify({poll_id:id})});
+    var d=await r.json().catch(function(){return{};});
+    if(d.ok){ alert('Sent to '+(d.sent||0)+' member'+((d.sent===1)?'':'s')+'.'+(d.failed?(' '+d.failed+' failed.'):'')); _loadPolls(); }
+    else alert(d.error||'Could not send.');
+  }catch(e){ alert('Could not send.'); }
+};
+window.pollExportCsv=function(id){
+  var p=_polls.find(function(x){return x.id===id;}); var votes=_pollVotes[id]||[],opts=(p.poll_options||[]);
+  var lines=[['Name','Email','Picked','Voted at']];
+  votes.forEach(function(v){ var o=opts.find(function(x){return x.id===v.option_id;}); lines.push([v.voter_name||'',v.voter_email||'',o?o.label:'',new Date(v.created_at).toISOString()]); });
+  var csv=lines.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='poll-'+String(id).slice(0,8)+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+};
+window.pollClosePoll=async function(id){
+  if(!confirm('Close this poll now? Members can no longer vote.')) return;
+  var up=await sb.from('polls').update({status:'closed',closed_at:new Date().toISOString()}).eq('id',id);
+  if(up.error){ alert('Could not close: '+up.error.message); return; }
+  var p=_polls.find(function(x){return x.id===id;}); var fu=(p&&p.poll_followups&&p.poll_followups[0]);
+  await _loadPolls(); closePollResults();
+  if(fu&&fu.status==='approved'&&(fu.trigger==='on_close'||fu.trigger==='both')){ if(confirm('Send the approved follow-up email to voters now?')) pollEmailVoters(id); }
+};
 </script>
 </body>
 </html>
