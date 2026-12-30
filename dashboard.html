@@ -115,6 +115,7 @@
     .rev-card { background: var(--surface); border: 1px solid var(--border); padding: 1.35rem; text-align: center; cursor: pointer; transition: border-color 0.2s; }
     .rev-card:hover  { border-color: var(--gold); }
     .rev-amount { font-family: var(--font-display); font-size: 2rem; color: var(--gold); line-height: 1; }
+    .rev-amount-danger { color: #E07070; }
     .rev-label  { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-top: 0.35rem; }
     .alert-card { background: var(--surface); border: 1px solid rgba(224,112,112,0.3); border-left: 3px solid #E07070; padding: 0.85rem 1rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; }
     .alert-name { font-size: 0.92rem; color: var(--white); }
@@ -805,14 +806,8 @@ setTimeout(function(){if(window.hideBootSplash)window.hideBootSplash();},12000);
       </div>
       <div class="home-stats" id="homeStats"><div class="home-stat-card"><span class="sk sk-num"></span><span class="sk sk-label"></span></div><div class="home-stat-card"><span class="sk sk-num"></span><span class="sk sk-label"></span></div><div class="home-stat-card"><span class="sk sk-num"></span><span class="sk sk-label"></span></div><div class="home-stat-card"><span class="sk sk-num"></span><span class="sk sk-label"></span></div></div>
 
-      <div class="content-heading"><h2>Revenue</h2><button class="help-hint-inline" onclick="openHelpPopover('home.revenue',this)" title="Help">?</button><div class="rule-h"></div></div>
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:0.75rem">
-        <div class="rev-card" onclick="openRevenueBreakdown('today')"><div class="rev-amount" id="revToday">$0</div><div class="rev-label">Today</div></div>
-        <div class="rev-card" onclick="openRevenueBreakdown('yesterday')"><div class="rev-amount" id="revYesterday">$0</div><div class="rev-label">Yesterday</div></div>
-        <div class="rev-card" onclick="openRevenueBreakdown('month')"><div class="rev-amount" id="revMonth">$0</div><div class="rev-label">This Month</div></div>
-        <div class="rev-card" onclick="openUpcomingBreakdown(15)"><div class="rev-amount" id="upc15">$0</div><div class="rev-label">Next 15 Days <span style="font-weight:normal;letter-spacing:0;text-transform:none;color:var(--muted)">· projected</span></div><div id="upc15sub" style="font-size:0.68rem;color:var(--muted);margin-top:0.4rem"></div></div>
-        <div class="rev-card" onclick="openUpcomingBreakdown(30)"><div class="rev-amount" id="upc30">$0</div><div class="rev-label">Next 30 Days <span style="font-weight:normal;letter-spacing:0;text-transform:none;color:var(--muted)">· projected</span></div><div id="upc30sub" style="font-size:0.68rem;color:var(--muted);margin-top:0.4rem"></div></div>
-      </div>
+      <div class="content-heading"><h2>Revenue</h2><button class="help-hint-inline" onclick="openHelpPopover('home.revenue',this)" title="Help">?</button><button class="btn-sm" id="revCustomizeBtn" onclick="openRevCardsCustomize()" title="Choose which revenue cards show" style="margin-left:0.6rem;font-size:0.6rem;letter-spacing:0.08em;text-transform:uppercase;padding:0.22rem 0.6rem;border-color:var(--border);color:var(--muted)"><i class="fa-solid fa-sliders" style="margin-right:0.3rem"></i>Customize</button><div class="rule-h"></div></div>
+      <div id="revCardsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-bottom:0.75rem"></div>
       <div id="upcPastDue" role="button" title="View past-due details" onclick="openPastDueBreakdown()" style="display:none;font-size:0.78rem;color:#E07070;margin-bottom:1.5rem;text-align:center;cursor:pointer"></div>
       <div id="cancelFeesOwedPanel" style="display:none;margin-bottom:1.5rem"></div>
       <div class="content-heading"><h2>Calendar</h2><button class="help-hint-inline" onclick="openHelpPopover('home.calendar',this)" title="Help">?</button><div class="rule-h"></div>
@@ -3506,6 +3501,47 @@ setTimeout(function(){if(window.hideBootSplash)window.hideBootSplash();},12000);
   </div>
 </div>
 
+<!-- §REV-CARDS — Autopay drill-down: filter between all / upcoming / owes-now -->
+<div class="modal-overlay" id="autopayModal">
+  <div class="modal" style="width:520px;max-width:95vw">
+    <div class="modal-header"><span class="modal-title"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:0.4rem"></i>Autopay</span><button class="modal-close" onclick="closeAutopayBreakdown()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div style="display:flex;gap:0.4rem;margin-bottom:1rem">
+        <button class="btn-sm" id="apChip-all" onclick="setAutopayView('all')" style="flex:1">All</button>
+        <button class="btn-sm" id="apChip-upcoming" onclick="setAutopayView('upcoming')" style="flex:1">Upcoming</button>
+        <button class="btn-sm" id="apChip-owes" onclick="setAutopayView('owes')" style="flex:1">Owes now</button>
+      </div>
+      <div style="text-align:center;margin-bottom:1.25rem;padding:1rem;background:var(--black);border:1px solid var(--border)">
+        <div style="font-family:var(--font-display);font-size:2.5rem;color:var(--gold);line-height:1" id="autopayTotal">$0.00</div>
+        <div style="font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-top:0.3rem" id="autopayTotalLabel"></div>
+      </div>
+      <div id="autopayList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- §REV-CARDS — choose + reorder the revenue cards shown on the dashboard (per-school) -->
+<div class="modal-overlay" id="revCustomizeModal">
+  <div class="modal" style="width:540px;max-width:95vw">
+    <div class="modal-header"><span class="modal-title">Customize Revenue Cards</span><button class="modal-close" onclick="closeRevCardsCustomize()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:1rem">Pick the numbers your school wants up top, drag the order with the arrows, and tap any card on the dashboard to drill in. Saved for everyone on your team.</div>
+      <div style="font-size:0.64rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--white);margin-bottom:0.5rem">Showing <span style="color:var(--muted);text-transform:none;letter-spacing:0">&middot; top to bottom = left to right</span></div>
+      <div id="revCustSelected"></div>
+      <div style="height:1px;background:var(--border);margin:1rem 0"></div>
+      <div style="font-size:0.64rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--white);margin-bottom:0.2rem">Add a card</div>
+      <div id="revCustAvailable"></div>
+    </div>
+    <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding:1rem 1.25rem;border-top:1px solid var(--border)">
+      <button class="btn-sm" onclick="revCustReset()" style="color:var(--muted)"><i class="fa-solid fa-rotate-left" style="margin-right:0.3rem"></i>Reset to default</button>
+      <div style="display:flex;gap:0.5rem">
+        <button class="btn-sm" onclick="closeRevCardsCustomize()">Cancel</button>
+        <button class="btn-sm" id="revCustSaveBtn" onclick="revCustSave()" style="background:var(--gold);color:var(--black);border-color:var(--gold);font-weight:600">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- §PASTDUE-MODAL — drill-down of past-due members, opened from the Revenue past-due line -->
 <div class="modal-overlay" id="pastDueModal">
   <div class="modal" style="width:520px;max-width:95vw">
@@ -6027,7 +6063,24 @@ function spRenderUI(){
   function sIn(k,ph){return '<input type="text" value="'+spEscAttr(soc[k]||'')+'" placeholder="'+ph+'" onchange="spSetSocial(\''+k+'\',this.value)" style="width:100%;box-sizing:border-box;margin-top:0.4rem;background:#1b1b20;color:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.6rem;font:inherit">';}
   var secSocial=spSection('social','Social',spGet('social','on',true),
     sIn('instagram','Instagram URL')+sIn('tiktok','TikTok URL')+sIn('facebook','Facebook URL')+sIn('website','Website URL'));
-  root.innerHTML=status+banner+cta+secSchedule+secPlans+secEvents+secInstr+secStats+secLoc+secSocial;
+  // Google Business (Places display) — connection state drives the body
+  var g=(d&&d.google)||{connected:false};
+  var gBody;
+  if(g.connected){
+    gBody='<div style="margin-top:0.3rem"><div style="color:var(--white);font-size:0.92rem">'+escapeCheckout(g.place_name||'Connected')+'</div>'+
+      '<div style="font-size:0.82rem;color:var(--muted)">'+(g.rating!=null?('★ '+g.rating+' · '+(g.rating_count||0)+' reviews'):'No rating yet')+(g.reviews_count?(' · '+g.reviews_count+' cached'):'')+'</div></div>'+
+      spField('Show reviews on page',spTog(spGet('google','show_reviews',true),"spSetSection('google','show_reviews',this.checked)"))+
+      '<div style="display:flex;gap:0.5rem;margin-top:0.7rem">'+
+        '<button class="panel-action" style="background:transparent;border:1px solid var(--border);color:var(--white)" onclick="spGoogleRefresh(this)"><i class="fa-solid fa-rotate"></i> Refresh</button>'+
+        '<button class="panel-action" style="background:transparent;border:1px solid var(--border);color:#c86b6b" onclick="spGoogleDisconnect()">Disconnect</button>'+
+      '</div>';
+  } else {
+    gBody='<div style="font-size:0.82rem;color:var(--muted);margin:0.3rem 0 0.6rem">Connect your Google Business listing to show your rating and recent reviews. Search your business name or paste your Google Maps link.</div>'+
+      '<input id="spGQuery" type="text" placeholder="Summit Martial Arts, Boulder CO — or a maps.google.com link" style="width:100%;box-sizing:border-box;background:#1b1b20;color:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.6rem;font:inherit">'+
+      '<button id="spGConnectBtn" class="panel-action" style="margin-top:0.6rem" onclick="spGoogleConnect()"><i class="fa-brands fa-google"></i> Connect</button>';
+  }
+  var secGoogle=spSection('google','Google Reviews',spGet('google','on',!!g.connected),gBody);
+  root.innerHTML=status+banner+cta+secSchedule+secPlans+secEvents+secInstr+secStats+secLoc+secGoogle+secSocial;
 }
 
 async function spLoadItems(){
@@ -6055,7 +6108,37 @@ var __spSaveT=null;
 function spSaveConfig(){ clearTimeout(__spSaveT); __spSaveT=setTimeout(async function(){ try{ await sb.rpc('page_config_save',{p:{sections:window.__spCfg.sections,cta_action:window.__spCfg.cta_action,social:window.__spCfg.social}}); if(window.toast)toast('Page updated'); }catch(e){} },500); }
 async function spPublish(makeLive){ try{ var r=await sb.rpc('page_set_status',{p_status:makeLive?'live':'draft'}); if(r&&!r.error){ window.__spCfg.status=makeLive?'live':'draft'; spRenderUI(); spLoadItems(); if(window.toast)toast(makeLive?'Page published':'Page unpublished'); } }catch(e){} }
 async function spToggleItem(table,id,col,checked){ try{ var o={}; o[col]=checked; await sb.from(table).update(o).eq('id',id).eq('school_id',SID); }catch(e){} }
+async function spGoogleConnect(){
+  var inp=document.getElementById('spGQuery'); var q=(inp&&inp.value||'').trim();
+  if(!q){ if(window.toast)toast('Enter your business name or Google Maps link'); return; }
+  var btn=document.getElementById('spGConnectBtn'); if(btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> Connecting…';}
+  try{
+    var tok=await authToken();
+    var payload=/^https?:/i.test(q)?{maps_url:q}:{query:q};
+    var r=await fetch(SURL+'/functions/v1/page-google-connect',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SKEY},body:JSON.stringify(payload)});
+    var d=await r.json().catch(function(){return{};});
+    if(r.ok&&d.ok){ if(window.toast)toast('Connected to '+(d.place_name||'Google')); renderSchoolPageTab(); return; }
+    var msg=d.error==='google_not_configured'?'Google isn\u2019t set up on the server yet':(d.error==='not_found'?'Couldn\u2019t find that business \u2014 try the full name + city, or paste your Google Maps link':'Connect failed');
+    if(window.toast)toast(msg);
+  }catch(e){ if(window.toast)toast('Connect failed'); }
+  if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-brands fa-google"></i> Connect';}
+}
+async function spGoogleRefresh(btn){
+  if(btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> Refreshing…';}
+  try{ var tok=await authToken();
+    var r=await fetch(SURL+'/functions/v1/page-google-refresh',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SKEY},body:'{}'});
+    var d=await r.json().catch(function(){return{};});
+    if(r.ok&&d.ok){ if(window.toast)toast('Refreshed from Google'); renderSchoolPageTab(); return; }
+    if(window.toast)toast('Refresh failed');
+  }catch(e){ if(window.toast)toast('Refresh failed'); }
+  if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate"></i> Refresh';}
+}
+async function spGoogleDisconnect(){
+  if(!confirm('Disconnect your Google listing? Your rating and reviews will stop showing on your page.')) return;
+  try{ var r=await sb.rpc('page_google_disconnect'); if(r&&!r.error){ if(window.toast)toast('Disconnected'); renderSchoolPageTab(); } }catch(e){}
+}
 window.spSetSection=spSetSection; window.spSetCta=spSetCta; window.spSetSocial=spSetSocial; window.spPublish=spPublish; window.spToggleItem=spToggleItem;
+window.spGoogleConnect=spGoogleConnect; window.spGoogleRefresh=spGoogleRefresh; window.spGoogleDisconnect=spGoogleDisconnect;
 
 // ── §PAYMENTS LEDGER + DISCOUNT REVIEW ──────────────────────────────────────
 async function renderAccreditationCard(){
@@ -8129,23 +8212,248 @@ function netCashAmount(p){
   return net>0?net:0;
 }
 
-async function loadRevenue(){
-  try{
-    var now=new Date(); var todayStr=localDateStr(now);
-    var yest=new Date(now); yest.setDate(now.getDate()-1); var yesterdayStr=localDateStr(yest);
-    var monthStart=localDateStr(new Date(now.getFullYear(),now.getMonth(),1));
-    var _sel='amount,payment_tenders(tender_type,amount_cents)';
-    var rt=await sb.from('payments').select(_sel).eq('school_id',SID).gte('created_at',todayStr+'T00:00:00').eq('status','paid');
-    var ry=await sb.from('payments').select(_sel).eq('school_id',SID).gte('created_at',yesterdayStr+'T00:00:00').lt('created_at',todayStr+'T00:00:00').eq('status','paid');
-    var rm=await sb.from('payments').select(_sel).eq('school_id',SID).gte('created_at',monthStart+'T00:00:00').eq('status','paid');
-    var sum=function(data){return(data||[]).reduce(function(a,p){return a+netCashAmount(p);},0);};
-    document.getElementById('revToday').textContent='$'+sum(rt.data).toFixed(2);
-    document.getElementById('revYesterday').textContent='$'+sum(ry.data).toFixed(2);
-    document.getElementById('revMonth').textContent='$'+sum(rm.data).toFixed(2);
-    loadUpcomingRevenue();
-    loadSchoolOwed();
+// §REV-CARDS — the Revenue row is a per-school configurable catalog of metric cards.
+// Each card knows how to compute its value and which drill-down it opens. The chosen
+// set + order lives on schools.dashboard_rev_cards (shared across the school's staff +
+// devices); localStorage is a per-browser fallback so the feature still works if the
+// DB column is unavailable. Nothing here changes a school that never customizes — the
+// default set is the original Today / Yesterday / This Month / Next 15 / Next 30.
+var DEFAULT_REV_CARDS=['today','yesterday','month','upc15','upc30'];
+var _revCardCfg=null;         // cached ordered id list for this session
+// Per-load memo caches (reset at the top of each loadRevenue so a refresh re-pulls).
+var _revCollectedP=null, _revUpcomingP=null, _revStudentsP=null, _revMrrP=null, _revCancelsP=null;
 
-  }catch(e){document.getElementById('revToday').textContent='$0.00';document.getElementById('revYesterday').textContent='$0.00';document.getElementById('revMonth').textContent='$0.00';}
+function _revMoney(n){ return '$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+// ---- shared data sources (each fetched at most once per loadRevenue) ----
+// Collected: one query of this-year's paid payments, summed per window client-side.
+function _getCollected(){
+  if(_revCollectedP) return _revCollectedP;
+  _revCollectedP=(async function(){
+    var now=new Date(); var yearStart=localDateStr(new Date(now.getFullYear(),0,1));
+    var r=await sb.from('payments').select('amount,created_at,payment_tenders(tender_type,amount_cents)').eq('school_id',SID).gte('created_at',yearStart+'T00:00:00').eq('status','paid');
+    var rows=r.data||[];
+    var todayStr=localDateStr(now);
+    var yStr=localDateStr(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
+    var monStart=new Date(now.getFullYear(),now.getMonth(),1);
+    var lastMonStart=new Date(now.getFullYear(),now.getMonth()-1,1);
+    var lastMonEnd=new Date(now.getFullYear(),now.getMonth(),1);
+    var wkStart=new Date(now); wkStart.setDate(now.getDate()-now.getDay()); wkStart.setHours(0,0,0,0); // week starts Sunday
+    var acc={today:0,yesterday:0,week:0,month:0,lastmonth:0,year:0};
+    rows.forEach(function(p){
+      var amt=netCashAmount(p); var d=new Date(p.created_at); var ds=localDateStr(d);
+      acc.year+=amt;
+      if(ds===todayStr) acc.today+=amt;
+      if(ds===yStr) acc.yesterday+=amt;
+      if(d>=wkStart) acc.week+=amt;
+      if(d>=monStart) acc.month+=amt;
+      if(d>=lastMonStart && d<lastMonEnd) acc.lastmonth+=amt;
+    });
+    return acc;
+  })();
+  return _revCollectedP;
+}
+function _getUpcoming(){ if(_revUpcomingP) return _revUpcomingP; _revUpcomingP=loadUpcomingRevenue().then(function(){return _upcoming||{list:[],pastDue:0,pastN:0};}); return _revUpcomingP; }
+// Active + trial roster (price-free) for counts.
+function _getStudents(){ if(_revStudentsP) return _revStudentsP; _revStudentsP=sb.from('students').select('id,status,created_at,start_date').eq('school_id',SID).is('deleted_at',null).in('status',['active','trial']).then(function(r){return r.data||[];},function(){return [];}); return _revStudentsP; }
+// MRR: sum of recurring monthly value across live memberships (normalized to a month).
+function _getMrr(){
+  if(_revMrrP) return _revMrrP;
+  _revMrrP=(async function(){
+    var passFees=false; try{ var sc=await sb.from('schools').select('pass_fees_to_students').eq('id',SID).single(); passFees=!!(sc.data&&sc.data.pass_fees_to_students); }catch(e){}
+    var r=await sb.from('student_memberships').select('status,memberships(price,billing_type,billing_length,billing_unit,class_limit_type)').eq('school_id',SID).in('status',['active','trialing','past_due']);
+    var rows=r.data||[]; var total=0, n=0;
+    rows.forEach(function(sm){ var m=sm.memberships||{}; if(!m||m.class_limit_type==='class_pack') return; if(m.billing_type==='one_time'||m.billing_type==='trial'||m.billing_type==='pack') return; var price=parseFloat(m.price||0); if(price<=0) return; var iv=(typeof smIntervalMonths==='function')?smIntervalMonths(m):1; if(!iv||iv<1) iv=1; var monthly=(typeof smChargeAmount==='function'?smChargeAmount(m,passFees):price)/iv; total+=monthly; n++; });
+    return {total:total,n:n};
+  })();
+  return _revMrrP;
+}
+// Cancellations this month: memberships whose term ended inside the current calendar month.
+function _getCancels(){
+  if(_revCancelsP) return _revCancelsP;
+  _revCancelsP=(async function(){
+    var now=new Date(); var mStart=localDateStr(new Date(now.getFullYear(),now.getMonth(),1));
+    var mEnd=localDateStr(new Date(now.getFullYear(),now.getMonth()+1,1));
+    var r=await sb.from('students').select('id,first_name,last_name,status,membership_end_date').eq('school_id',SID).is('deleted_at',null).not('membership_end_date','is',null).gte('membership_end_date',mStart).lt('membership_end_date',mEnd);
+    var rows=(r.data||[]).filter(function(s){ return s.status!=='active' && s.status!=='trial'; });
+    return rows;
+  })();
+  return _revCancelsP;
+}
+
+// Autopay: every live-subscription (card-on-file) member, derived from the projection
+// list that loadUpcomingRevenue already builds (mode 'auto' = has a Stripe sub).
+// Splits into scheduled (upcoming charges) vs owes-now (past_due subs).
+function _getAutopay(){
+  return _getUpcoming().then(function(u){
+    var list=(u.list||[]).filter(function(x){return x.mode==='auto';});
+    var owes=list.filter(function(x){return x.status==='past_due';});
+    var sched=list.filter(function(x){return x.status!=='past_due'&&x.date;});
+    var monthly=sched.reduce(function(s,x){return s+x.amount;},0);
+    var owesTotal=owes.reduce(function(s,x){return s+x.amount;},0);
+    var ids={}; list.forEach(function(x){ if(x.studentId) ids[x.studentId]=1; });
+    return {list:list,owes:owes,sched:sched,monthly:monthly,owesTotal:owesTotal,count:Object.keys(ids).length};
+  });
+}
+
+// ---- metric catalog ----
+// kind: 'money' renders a $ amount; 'count' renders a plain number.
+// group drives the Customize dialog's sections. value()/sub() may be async.
+var REV_METRICS={
+  today:     {group:'Collected', label:'Today',           kind:'money', value:function(){return _getCollected().then(function(a){return a.today;});},     drill:function(){openRevenueBreakdown('today');}},
+  yesterday: {group:'Collected', label:'Yesterday',       kind:'money', value:function(){return _getCollected().then(function(a){return a.yesterday;});}, drill:function(){openRevenueBreakdown('yesterday');}},
+  week:      {group:'Collected', label:'This Week',        kind:'money', value:function(){return _getCollected().then(function(a){return a.week;});},      drill:function(){openRevenueBreakdown('week');}},
+  month:     {group:'Collected', label:'This Month',       kind:'money', value:function(){return _getCollected().then(function(a){return a.month;});},     drill:function(){openRevenueBreakdown('month');}},
+  lastmonth: {group:'Collected', label:'Last Month',       kind:'money', value:function(){return _getCollected().then(function(a){return a.lastmonth;});}, drill:function(){openRevenueBreakdown('lastmonth');}},
+  year:      {group:'Collected', label:'This Year',        kind:'money', value:function(){return _getCollected().then(function(a){return a.year;});},      drill:function(){openRevenueBreakdown('year');}},
+  upc7:      {group:'Projected', label:'Next 7 Days',  tag:'projected', kind:'money', value:function(){return _upcWindow(7);},  sub:function(){return _upcSub(7);},  drill:function(){openUpcomingBreakdown(7);}},
+  upc15:     {group:'Projected', label:'Next 15 Days', tag:'projected', kind:'money', value:function(){return _upcWindow(15);}, sub:function(){return _upcSub(15);}, drill:function(){openUpcomingBreakdown(15);}},
+  upc30:     {group:'Projected', label:'Next 30 Days', tag:'projected', kind:'money', value:function(){return _upcWindow(30);}, sub:function(){return _upcSub(30);}, drill:function(){openUpcomingBreakdown(30);}},
+  upc60:     {group:'Projected', label:'Next 60 Days', tag:'projected', kind:'money', value:function(){return _upcWindow(60);}, sub:function(){return _upcSub(60);}, drill:function(){openUpcomingBreakdown(60);}},
+  pastdue:   {group:'Receivables', label:'Past Due', kind:'money', danger:true, value:function(){return _getUpcoming().then(function(u){return u.pastDue||0;});}, sub:function(){return _getUpcoming().then(function(u){return (u.pastN||0)+' member'+((u.pastN||0)===1?'':'s');});}, drill:function(){openPastDueBreakdown();}},
+  mrr:       {group:'Membership', label:'MRR', kind:'money', value:function(){return _getMrr().then(function(m){return m.total;});}, sub:function(){return _getMrr().then(function(m){return 'monthly recurring';});}, drill:function(){navigate('members',null);}},
+  arpu:      {group:'Membership', label:'Avg / Member', kind:'money', value:function(){return _getMrr().then(function(m){return m.n?(m.total/m.n):0;});}, sub:function(){return _getMrr().then(function(m){return (m.n||0)+' paying';});}, drill:function(){navigate('members',null);}},
+  active:    {group:'Membership', label:'Active Members', kind:'count', value:function(){return _getStudents().then(function(s){return s.filter(function(x){return x.status==='active';}).length;});}, drill:function(){navigate('members',null);}},
+  newmonth:  {group:'Membership', label:'New This Month', kind:'count', value:function(){return _getStudents().then(_countNewThisMonth);}, drill:function(){navigate('members',null);}},
+  cancels:   {group:'Membership', label:'Cancellations', tag:'this month', kind:'count', danger:true, value:function(){return _getCancels().then(function(r){return r.length;});}, drill:function(){openCancelsBreakdown();}},
+  autopay:   {group:'Membership', label:'On Autopay', kind:'count', value:function(){return _getAutopay().then(function(a){return a.count;});}, sub:function(){return _getAutopay().then(function(a){return _revMoney(a.monthly)+'/mo'+(a.owes.length?(' &middot; <span style="color:#E07070">'+a.owes.length+' owe</span>'):'');});}, drill:function(){openAutopayBreakdown();}}
+};
+function _countNewThisMonth(students){ var now=new Date(); var mStart=new Date(now.getFullYear(),now.getMonth(),1); return students.filter(function(s){ var d=s.start_date?new Date(s.start_date+'T12:00:00'):(s.created_at?new Date(s.created_at):null); return d && d>=mStart; }).length; }
+function _upcWindow(win){ return _getUpcoming().then(function(u){ var lim=Date.now()+win*86400000; return (u.list||[]).filter(function(x){return x.status!=='past_due'&&x.date&&x.date.getTime()<=lim;}).reduce(function(s,x){return s+x.amount;},0); }); }
+function _upcSub(win){ return _getUpcoming().then(function(u){ var lim=Date.now()+win*86400000; var a=0,c=0; (u.list||[]).forEach(function(x){ if(x.status==='past_due'||!x.date||x.date.getTime()>lim) return; if(x.mode==='auto') a+=x.amount; else c+=x.amount; }); return '<span style="color:var(--gold)"><i class="fa-solid fa-bolt"></i> '+_revMoney(a)+'</span> auto &middot; '+_revMoney(c)+' cash'; }); }
+
+async function getRevCardConfig(){
+  if(_revCardCfg) return _revCardCfg;
+  var ids=null;
+  try{ var r=await sb.from('schools').select('dashboard_rev_cards').eq('id',SID).single(); if(r&&r.data&&Array.isArray(r.data.dashboard_rev_cards)&&r.data.dashboard_rev_cards.length) ids=r.data.dashboard_rev_cards; }catch(e){}
+  if(!ids){ try{ var ls=localStorage.getItem('nmao_rev_cards'); if(ls){ var p=JSON.parse(ls); if(Array.isArray(p)&&p.length) ids=p; } }catch(e){} }
+  if(!ids) ids=DEFAULT_REV_CARDS.slice();
+  ids=ids.filter(function(x){return !!REV_METRICS[x];});
+  if(!ids.length) ids=DEFAULT_REV_CARDS.slice();
+  _revCardCfg=ids; return ids;
+}
+async function saveRevCardConfig(ids){
+  ids=(ids||[]).filter(function(x){return !!REV_METRICS[x];});
+  if(!ids.length) ids=DEFAULT_REV_CARDS.slice();
+  _revCardCfg=ids.slice();
+  try{ localStorage.setItem('nmao_rev_cards',JSON.stringify(ids)); }catch(e){}
+  try{ await sb.from('schools').update({dashboard_rev_cards:ids}).eq('id',SID); }catch(e){}
+}
+
+async function loadRevenue(){
+  _revCollectedP=_revUpcomingP=_revStudentsP=_revMrrP=_revCancelsP=null; // reset per-load caches
+  var grid=document.getElementById('revCardsGrid'); if(!grid){ return; }
+  var ids; try{ ids=await getRevCardConfig(); }catch(e){ ids=DEFAULT_REV_CARDS.slice(); }
+  // Build skeleton cards immediately, then fill each asynchronously.
+  var html='';
+  ids.forEach(function(id){
+    var m=REV_METRICS[id]; if(!m) return;
+    var tag=m.tag?' <span style="font-weight:normal;letter-spacing:0;text-transform:none;color:var(--muted)">&middot; '+m.tag+'</span>':'';
+    html+='<div class="rev-card" onclick="revCardClick(\''+id+'\')">'+
+      '<div class="rev-amount'+(m.danger?' rev-amount-danger':'')+'" id="rc-amt-'+id+'">&hellip;</div>'+
+      '<div class="rev-label">'+m.label+tag+'</div>'+
+      (m.sub?'<div id="rc-sub-'+id+'" style="font-size:0.68rem;color:var(--muted);margin-top:0.4rem"></div>':'')+
+      '</div>';
+  });
+  grid.innerHTML=html;
+  ids.forEach(_fillRevCard);
+  loadSchoolOwed();
+}
+function revCardClick(id){ var m=REV_METRICS[id]; if(m&&typeof m.drill==='function'){ try{ m.drill(); }catch(e){} } }
+async function _fillRevCard(id){
+  var m=REV_METRICS[id]; if(!m) return;
+  var amtEl=document.getElementById('rc-amt-'+id);
+  try{ var v=await m.value(); if(amtEl) amtEl.textContent=(m.kind==='count')?(''+(Number(v)||0)):_revMoney(v); }
+  catch(e){ if(amtEl) amtEl.textContent=(m.kind==='count')?'0':_revMoney(0); }
+  if(m.sub){ var subEl=document.getElementById('rc-sub-'+id); try{ var s=await m.sub(); if(subEl) subEl.innerHTML=s; }catch(e){ if(subEl) subEl.textContent=''; } }
+}
+
+// Drill-down for the Cancellations card — members whose term ended this calendar month.
+async function openCancelsBreakdown(){
+  var now=new Date(); var monLabel=now.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  var tEl=document.getElementById('revBreakdownTitle'); if(tEl) tEl.textContent='Cancellations \u2014 '+monLabel;
+  var plEl=document.getElementById('revBreakdownPeriodLabel'); if(plEl) plEl.textContent='This month';
+  var modal=document.getElementById('revenueBreakdownModal'); if(modal) modal.classList.add('active');
+  var listEl=document.getElementById('revBreakdownList'); if(listEl) listEl.innerHTML='<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:1rem">Loading\u2026</div>';
+  var rows=[]; try{ rows=await _getCancels(); }catch(e){}
+  var amtEl=document.getElementById('revBreakdownTotalAmt'); if(amtEl) amtEl.textContent=rows.length+' member'+(rows.length===1?'':'s');
+  if(!listEl) return;
+  if(!rows.length){ listEl.innerHTML='<div style="color:var(--muted);font-style:italic;font-size:0.85rem;text-align:center;padding:1rem">No cancellations this month.</div>'; return; }
+  var html='';
+  rows.sort(function(a,b){ return (b.membership_end_date||'').localeCompare(a.membership_end_date||''); });
+  rows.forEach(function(s){ var name=((s.first_name||'')+' '+(s.last_name||'')).trim()||'Member'; var ended=s.membership_end_date?new Date(s.membership_end_date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):''; html+='<div onclick="(typeof openStudentProfile===\'function\')&&openStudentProfile(\''+s.id+'\')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid var(--border);font-size:0.82rem"><div><div style="color:var(--white)">'+escapeCheckout(name)+' <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.58rem;color:var(--muted)"></i></div><div style="font-size:0.72rem;color:var(--muted)">Ended '+ended+' &middot; '+escapeCheckout(s.status||'')+'</div></div></div>'; });
+  listEl.innerHTML=html;
+}
+
+// Drill-down for the Autopay card — filters between All / Upcoming / Owes now.
+var _autopayView='all';
+function openAutopayBreakdown(){ _autopayView='all'; var m=document.getElementById('autopayModal'); if(m) m.classList.add('active'); renderAutopay(); }
+function closeAutopayBreakdown(){ var m=document.getElementById('autopayModal'); if(m) m.classList.remove('active'); }
+function setAutopayView(v){ _autopayView=v; renderAutopay(); }
+async function renderAutopay(){
+  ['all','upcoming','owes'].forEach(function(v){ var b=document.getElementById('apChip-'+v); if(b){ var on=(_autopayView===v); b.style.background=on?'var(--gold)':'transparent'; b.style.color=on?'var(--black)':'var(--muted)'; b.style.borderColor=on?'var(--gold)':'var(--border)'; b.style.fontWeight=on?'600':'400'; } });
+  var listEl=document.getElementById('autopayList'); var totEl=document.getElementById('autopayTotal'); var lblEl=document.getElementById('autopayTotalLabel');
+  if(listEl) listEl.innerHTML='<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:1rem">Loading\u2026</div>';
+  var a; try{ a=await _getAutopay(); }catch(e){ a={list:[],owes:[],sched:[],monthly:0,owesTotal:0,count:0}; }
+  var rows,total,label;
+  if(_autopayView==='owes'){ rows=a.owes.slice(); total=a.owesTotal; label='Past due on autopay'; }
+  else if(_autopayView==='upcoming'){ rows=a.sched.slice().sort(function(x,y){return x.date.getTime()-y.date.getTime();}); total=a.monthly; label='Scheduled \u00b7 next 60 days'; }
+  else { rows=a.list.slice().sort(function(x,y){ var dx=x.date?x.date.getTime():Infinity, dy=y.date?y.date.getTime():Infinity; return dx-dy; }); total=a.monthly; label=a.count+' on autopay \u00b7 '+_revMoney(a.monthly)+'/mo'+(a.owes.length?(' \u00b7 '+a.owes.length+' past due'):''); }
+  if(totEl) totEl.textContent=_revMoney(total);
+  if(lblEl) lblEl.textContent=label;
+  if(!listEl) return;
+  if(!rows.length){ listEl.innerHTML='<div style="color:var(--muted);font-style:italic;font-size:0.85rem;text-align:center;padding:1rem">'+(_autopayView==='owes'?'No autopay members are past due.':'No members on autopay yet.')+'</div>'; return; }
+  var html='';
+  rows.forEach(function(x){
+    var when=(x.status==='past_due')?'<span style="color:#E07070">Past due</span>':(x.date?smDateLabel(x.date):'');
+    html+='<div onclick="(typeof openStudentProfile===\'function\')&&openStudentProfile(\''+x.studentId+'\')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid var(--border);font-size:0.82rem"><div><div style="color:var(--white)">'+escapeCheckout(x.name)+' <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.56rem;color:var(--muted)"></i></div><div style="font-size:0.72rem;color:var(--muted)">'+escapeCheckout(x.membershipName||'Membership')+' &middot; '+when+'</div></div><div style="color:var(--gold)">'+_revMoney(x.amount)+'</div></div>';
+  });
+  listEl.innerHTML=html;
+}
+
+// ---- Customize dialog: pick + reorder the revenue cards ----
+var _revCustOrder=[];   // working list of selected ids, in display order
+function openRevCardsCustomize(){
+  getRevCardConfig().then(function(ids){ _revCustOrder=ids.slice(); renderRevCustomize(); var mo=document.getElementById('revCustomizeModal'); if(mo) mo.classList.add('active'); });
+}
+function closeRevCardsCustomize(){ var mo=document.getElementById('revCustomizeModal'); if(mo) mo.classList.remove('active'); }
+function renderRevCustomize(){
+  var selWrap=document.getElementById('revCustSelected'); var addWrap=document.getElementById('revCustAvailable');
+  if(!selWrap||!addWrap) return;
+  // Selected (ordered, with up/down/remove)
+  var sh='';
+  if(!_revCustOrder.length){ sh='<div style="color:var(--muted);font-style:italic;font-size:0.8rem;padding:0.6rem 0">No cards selected \u2014 add some below.</div>'; }
+  _revCustOrder.forEach(function(id,ix){ var m=REV_METRICS[id]; if(!m) return;
+    sh+='<div style="display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.6rem;border:1px solid var(--border);background:var(--black);margin-bottom:0.4rem">'+
+      '<span style="flex:1;min-width:0;color:var(--white);font-size:0.86rem">'+m.label+' <span style="font-size:0.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">'+m.group+'</span></span>'+
+      '<button class="btn-sm" title="Move up" onclick="revCustMove('+ix+',-1)" style="padding:0.1rem 0.42rem"'+(ix===0?' disabled':'')+'><i class="fa-solid fa-chevron-up"></i></button>'+
+      '<button class="btn-sm" title="Move down" onclick="revCustMove('+ix+',1)" style="padding:0.1rem 0.42rem"'+(ix===_revCustOrder.length-1?' disabled':'')+'><i class="fa-solid fa-chevron-down"></i></button>'+
+      '<button class="btn-sm" title="Remove" onclick="revCustToggle(\''+id+'\')" style="padding:0.1rem 0.42rem;color:#E07070;border-color:#E0707066"><i class="fa-solid fa-xmark"></i></button>'+
+      '</div>';
+  });
+  selWrap.innerHTML=sh;
+  // Available (grouped), excluding already-selected
+  var groups=['Collected','Projected','Receivables','Membership']; var ah='';
+  groups.forEach(function(g){
+    var ids=Object.keys(REV_METRICS).filter(function(id){ return REV_METRICS[id].group===g && _revCustOrder.indexOf(id)===-1; });
+    if(!ids.length) return;
+    ah+='<div style="font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin:0.7rem 0 0.35rem">'+g+'</div><div style="display:flex;flex-wrap:wrap;gap:0.4rem">';
+    ids.forEach(function(id){ var m=REV_METRICS[id]; ah+='<button class="btn-sm" onclick="revCustToggle(\''+id+'\')" style="padding:0.25rem 0.6rem;border-color:var(--gold);color:var(--gold)"><i class="fa-solid fa-plus" style="margin-right:0.3rem;font-size:0.6rem"></i>'+m.label+'</button>'; });
+    ah+='</div>';
+  });
+  if(!ah) ah='<div style="color:var(--muted);font-style:italic;font-size:0.8rem;padding:0.4rem 0">All cards are showing.</div>';
+  addWrap.innerHTML=ah;
+}
+function revCustToggle(id){ var i=_revCustOrder.indexOf(id); if(i===-1) _revCustOrder.push(id); else _revCustOrder.splice(i,1); renderRevCustomize(); }
+function revCustMove(ix,dir){ var j=ix+dir; if(j<0||j>=_revCustOrder.length) return; var t=_revCustOrder[ix]; _revCustOrder[ix]=_revCustOrder[j]; _revCustOrder[j]=t; renderRevCustomize(); }
+function revCustReset(){ _revCustOrder=DEFAULT_REV_CARDS.slice(); renderRevCustomize(); }
+async function revCustSave(){
+  var btn=document.getElementById('revCustSaveBtn'); if(btn){ btn.disabled=true; btn.textContent='Saving\u2026'; }
+  await saveRevCardConfig(_revCustOrder.slice());
+  if(btn){ btn.disabled=false; btn.innerHTML='Save'; }
+  closeRevCardsCustomize();
+  if(window.showToast) showToast('Revenue cards updated.','ok');
+  loadRevenue();
 }
 async function loadCancelFeesOwed(){
   var panel=document.getElementById('cancelFeesOwedPanel'); if(!panel) return;
@@ -8278,13 +8586,16 @@ async function waiveCancelFee(smId){
 
 async function openRevenueBreakdown(period){
   currentRevPeriod=period; var now=new Date();
-  var titles={today:'Today',yesterday:'Yesterday',month:'This Month'};
-  document.getElementById('revBreakdownTitle').textContent=titles[period]+' Revenue';
-  document.getElementById('revBreakdownPeriodLabel').textContent=titles[period];
+  var titles={today:'Today',yesterday:'Yesterday',week:'This Week',month:'This Month',lastmonth:'Last Month',year:'This Year'};
+  document.getElementById('revBreakdownTitle').textContent=(titles[period]||'')+' Revenue';
+  document.getElementById('revBreakdownPeriodLabel').textContent=titles[period]||'';
   document.getElementById('revenueBreakdownModal').classList.add('active');
   var start,end;
   if(period==='today'){start=localDateStr(now)+'T00:00:00';end=localDateStr(now)+'T23:59:59';}
   else if(period==='yesterday'){var y=new Date(now);y.setDate(now.getDate()-1);start=localDateStr(y)+'T00:00:00';end=localDateStr(y)+'T23:59:59';}
+  else if(period==='week'){var wk=new Date(now);wk.setDate(now.getDate()-now.getDay());start=localDateStr(wk)+'T00:00:00';end=localDateStr(now)+'T23:59:59';}
+  else if(period==='lastmonth'){start=localDateStr(new Date(now.getFullYear(),now.getMonth()-1,1))+'T00:00:00';end=localDateStr(new Date(now.getFullYear(),now.getMonth(),0))+'T23:59:59';}
+  else if(period==='year'){start=localDateStr(new Date(now.getFullYear(),0,1))+'T00:00:00';end=localDateStr(now)+'T23:59:59';}
   else{start=localDateStr(new Date(now.getFullYear(),now.getMonth(),1))+'T00:00:00';end=localDateStr(now)+'T23:59:59';}
   var r=await sb.from('payments').select('*,students(first_name,last_name),payment_tenders(tender_type,amount_cents)').eq('school_id',SID).gte('created_at',start).lte('created_at',end).eq('status','paid').order('created_at',{ascending:false});
   var data=r.data||[];
@@ -13643,7 +13954,7 @@ function smNextChargeDate(sm, m){
 var _upcoming=null;
 async function loadUpcomingRevenue(){
   try{
-    var el15=document.getElementById('upc15'); if(!el15) return;
+    if(!SID) return;
     var passFees=false;
     try{ var sc=await sb.from('schools').select('pass_fees_to_students').eq('id',SID).single(); passFees=!!(sc.data&&sc.data.pass_fees_to_students); }catch(e){}
     var r=await sb.from('student_memberships').select('id,student_id,status,stripe_subscription_id,first_charge_date,start_date,started_at,students(first_name,last_name),memberships(name,price,billing_type,billing_length,billing_unit,class_limit_type,autopay_day,prorate_to_first)').eq('school_id',SID).in('status',['active','trialing','past_due']);
@@ -13660,7 +13971,7 @@ async function loadUpcomingRevenue(){
       }
     }catch(e){}
     var now=new Date();
-    var d15=new Date(now.getTime()+15*86400000); var d30=new Date(now.getTime()+30*86400000);
+    var d15=new Date(now.getTime()+15*86400000); var d30=new Date(now.getTime()+30*86400000); var d60=new Date(now.getTime()+60*86400000);
     var a15=0,c15=0,a30=0,c30=0,pastDue=0,pastN=0; var list=[];
     for(var i=0;i<rows.length;i++){
       var sm=rows[i]; var m=sm.memberships||{};
@@ -13679,14 +13990,11 @@ async function loadUpcomingRevenue(){
       if(sm.stripe_subscription_id && stripeDates[sm.stripe_subscription_id]){ next=new Date(stripeDates[sm.stripe_subscription_id]*1000); }
       else { next=smNextChargeDate(sm,m); }
       if(!next) continue;
-      if(next.getTime()>d30.getTime()) continue;
-      if(mode==='auto'){ a30+=amt; if(next.getTime()<=d15.getTime()) a15+=amt; }
-      else { c30+=amt; if(next.getTime()<=d15.getTime()) c15+=amt; }
+      if(next.getTime()>d60.getTime()) continue; // §REV-CARDS: keep up to 60d so the Next-60 card can sum
+      if(next.getTime()<=d30.getTime()){ if(mode==='auto'){ a30+=amt; if(next.getTime()<=d15.getTime()) a15+=amt; } else { c30+=amt; if(next.getTime()<=d15.getTime()) c15+=amt; } }
       list.push(Object.assign({name:nm,date:next,amount:amt,mode:mode,status:sm.status},_proj));
     }
     _upcoming={list:list,a15:a15,c15:c15,a30:a30,c30:c30,pastDue:pastDue,pastN:pastN};
-    paintUpcomingTile('upc15','upc15sub',a15,c15);
-    paintUpcomingTile('upc30','upc30sub',a30,c30);
     var pd=document.getElementById('upcPastDue');
     if(pd){ if(pastDue>0){ pd.style.display='block'; pd.innerHTML='<i class="fa-solid fa-triangle-exclamation" style="margin-right:0.4rem"></i><span style="text-decoration:underline;text-underline-offset:2px">$'+pastDue.toFixed(2)+' past due ('+pastN+' '+(pastN===1?'member':'members')+')</span><i class="fa-solid fa-chevron-right" style="margin-left:0.45rem;font-size:0.62rem;opacity:0.85"></i>'; } else { pd.style.display='none'; } }
   }catch(e){}
