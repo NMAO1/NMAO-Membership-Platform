@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>School Page · NMAO</title>
+<meta name="description" content="Class schedule, programs, and a free trial." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16181D; --bone:#FAF8F4; --card:#FFFFFF; --accent:#C23B2E;
+    --gold:#B8902A; --green:#2E7D46; --text:#23262C; --muted:#6C7177; --line:#E8E3DA;
+    --disp:'Oswald',system-ui,sans-serif; --body:'Hanken Grotesk',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);font-family:var(--body);color:var(--text);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:440px;margin:0 auto;background:var(--bone);min-height:100vh}
+  .hero{background:var(--ink);color:#F3F0EA;padding:22px 20px 24px}
+  .eyebrow{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#B9B4A9;font-weight:600}
+  h1{font-family:var(--disp);font-weight:700;font-size:clamp(28px,8vw,36px);line-height:1.02;letter-spacing:.01em;text-transform:uppercase;margin:14px 0 0;text-wrap:balance}
+  .tag{color:#C9C4B8;font-size:15px;margin-top:8px}
+  .loc{display:flex;align-items:center;gap:6px;color:#9A958B;font-size:13px;margin-top:9px}
+  .cta{display:block;background:var(--accent);color:#fff;text-align:center;font-weight:700;font-size:16px;padding:14px;border-radius:12px;margin-top:17px}
+  .cta2{display:flex;gap:9px;margin-top:9px}
+  .cta2 a{flex:1;text-align:center;border:1px solid #3A3D44;color:#E7E3DB;font-weight:600;font-size:14px;padding:11px;border-radius:10px}
+  .stats{display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+  .stats .s{flex:1;text-align:center;padding:13px 4px}
+  .stats .s+.s{border-left:1px solid var(--line)}
+  .stats .n{font-family:var(--disp);font-weight:700;font-size:19px}
+  .stats .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  main{padding:16px;display:flex;flex-direction:column;gap:14px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px}
+  .seclabel{font-family:var(--disp);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px}
+  .sechead a{font-size:12px;color:var(--accent);font-weight:600}
+  .row{display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .dow{font-family:var(--disp);font-weight:600;font-size:12px;width:52px;color:var(--text);letter-spacing:.02em}
+  .rtitle{font-weight:600;font-size:14px}
+  .rsub{font-size:12px;color:var(--muted)}
+  .book{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+  .plan{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .plan+.plan{margin-top:9px}
+  .plan .price{font-family:var(--disp);font-weight:700;font-size:18px;text-align:right;white-space:nowrap}
+  .plan .per{font-size:11px;color:var(--muted);font-weight:500}
+  .badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#8A6D15;background:#FBF4E2;padding:2px 7px;border-radius:5px;margin-bottom:5px}
+  .evt{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .evt:first-of-type{border-top:0}
+  .evt .d{text-align:center;width:44px}
+  .evt .dd{font-family:var(--disp);font-weight:700;font-size:20px;color:var(--accent);line-height:1}
+  .evt .dm{font-size:10px;color:var(--muted);text-transform:uppercase}
+  .inst{display:flex;gap:9px;flex-wrap:wrap}
+  .inst .c{flex:1 1 calc(50% - 5px);min-width:120px;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .ava{width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--disp);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 7px;background-size:cover;background-position:center}
+  .social{display:flex;gap:10px;flex-wrap:wrap}
+  .social a{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:13px;font-weight:600}
+  .foot{text-align:center;padding:10px 0 26px}
+  .foot .seal{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:600}
+  .foot .pw{font-size:10px;color:#A79F92;margin-top:7px}
+  .state{padding:60px 24px;text-align:center;color:#C9C4B8}
+  .state h2{font-family:var(--disp);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="state" id="loading"><h2>Loading…</h2></div>
+</div>
+
+<script>
+var SURL='https://ykiozrdwudawpxdzbbyc.supabase.co';
+var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlraW96cmR3dWRhd3B4ZHpiYnljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwNTAwODQsImV4cCI6MjA5MDYyNjA4NH0.MRv1FnXUpGA0wEWe4cW6lSQFcNb7W0Y_nErSZe1hr8c';
+var slug=(new URLSearchParams(location.search).get('slug')||'').trim().toLowerCase();
+var DOW={monday:'MON',tuesday:'TUE',wednesday:'WED',thursday:'THU',friday:'FRI',saturday:'SAT',sunday:'SUN'};
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtTime(t){ if(!t) return ''; var p=String(t).split(':'); var h=+p[0], m=p[1]||'00'; var ap=h>=12?'PM':'AM'; var hh=h%12; if(hh===0)hh=12; return hh+(m==='00'?'':(':'+m))+' '+ap; }
+function days(arr){ if(!arr||!arr.length) return ''; return arr.map(function(d){return DOW[String(d).toLowerCase()]||String(d).slice(0,3).toUpperCase();}).join(' · '); }
+function initials(a,b){ return ((a||'?').charAt(0)+(b||'').charAt(0)).toUpperCase(); }
+function money(n){ return '$'+Number(n).toLocaleString(undefined,{maximumFractionDigits: (n%1?2:0)}); }
+function per(p){ if((p.billing_length===1||!p.billing_length) && /month/i.test(p.billing_unit||p.billing_type||'')) return '/mo'; if(p.billing_length&&p.billing_unit) return '/'+p.billing_length+' '+p.billing_unit; return ''; }
+
+async function load(){
+  if(!slug){ return fail("No school specified."); }
+  var r;
+  try{
+    var res=await fetch(SURL+'/functions/v1/get-public-school-page',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON},body:JSON.stringify({slug:slug})});
+    r=await res.json();
+  }catch(e){ return fail("Couldn't load this page."); }
+  if(!r||!r.ok||!r.page){ return fail("This page isn't available yet."); }
+  render(r.page);
+}
+
+function fail(msg){
+  document.getElementById('wrap').innerHTML='<div class="state"><h2>'+esc(msg)+'</h2><p style="font-size:13px;color:#9A958B">Powered by NMAO</p></div>';
+}
+
+function render(p){
+  var id=p.identity||{}, order=p.section_order||['schedule','plans','events','instructors','location','social'];
+  document.documentElement.style.setProperty('--accent', id.accent||'#C23B2E');
+  document.title=(id.name||'School')+' · NMAO';
+
+  var sealRow='';
+  if(id.accredited||id.is_verified){
+    sealRow='<div class="eyebrow"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 1.8 3 .2.9 2.9 2.2 2-1 2.8 1 2.8-2.2 2-.9 2.9-3 .2L12 22l-2.4-1.8-3-.2-.9-2.9-2.2-2 1-2.8-1-2.8 2.2-2 .9-2.9 3-.2z" fill="var(--gold)"/><path d="M8.5 12.2l2.3 2.3 4.5-4.8" stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+      (id.accredited?'NMAO Accredited':'Verified School')+(id.accredited&&id.is_verified?' · Verified':'')+'</div>';
+  }
+  var loc=[id.city,id.state].filter(Boolean).join(', ');
+  var bookUrl='book.html?slug='+encodeURIComponent(p.slug);
+  var ctaLabel=id.cta_action==='contact'?'Contact Us':(id.cta_action==='waitlist'?'Join the Waitlist':'Book a Free Trial');
+
+  var hero='<div class="hero">'+sealRow+
+    '<h1>'+esc(id.name||'')+'</h1>'+
+    (id.tagline?'<div class="tag">'+esc(id.tagline)+'</div>':'')+
+    (loc?'<div class="loc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z" stroke="#9A958B" stroke-width="1.7"/><circle cx="12" cy="10" r="2.4" stroke="#9A958B" stroke-width="1.7"/></svg>'+esc(loc)+'</div>':'')+
+    '<a class="cta" href="'+esc(bookUrl)+'">'+ctaLabel+'</a>'+
+    '<div class="cta2">'+
+      ((p.location&&p.location.phone)?'<a href="tel:'+esc(String(p.location.phone).replace(/[^+\d]/g,''))+'">Call</a>':'')+
+      '<a href="#location">Directions</a>'+
+    '</div>'+
+  '</div>';
+
+  // stats strip
+  var st=p.stats||{}, cells=[];
+  if(st.member_count) cells.push('<div class="s"><div class="n">'+esc(st.member_count)+'+</div><div class="l">Members</div></div>');
+  if(st.years) cells.push('<div class="s"><div class="n">'+esc(st.years)+' yr</div><div class="l">Teaching</div></div>');
+  var statStrip=cells.length?'<div class="stats">'+cells.join('')+'</div>':'';
+
+  var blocks={};
+  blocks.schedule=renderSchedule(p);
+  blocks.plans=renderPlans(p);
+  blocks.events=renderEvents(p);
+  blocks.instructors=renderInstructors(p);
+  blocks.location=renderLocation(p);
+  blocks.social=renderSocial(p);
+
+  var body='';
+  order.forEach(function(k){ if(blocks[k]) body+=blocks[k]; });
+
+  var foot='<div class="foot">'+
+    (id.accredited?'<div class="seal"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 1.8 3 .2.9 2.9 2.2 2-1 2.8 1 2.8-2.2 2-.9 2.9-3 .2L12 22l-2.4-1.8-3-.2-.9-2.9-2.2-2 1-2.8-1-2.8 2.2-2 .9-2.9 3-.2z" fill="var(--gold)"/></svg> NMAO Accredited</div>':'')+
+    '<div class="pw">Powered by NMAO</div></div>';
+
+  document.getElementById('wrap').innerHTML=hero+statStrip+'<main>'+body+foot+'</main>';
+}
+
+function renderSchedule(p){
+  var rows=p.schedule; if(!rows||!rows.length) return '';
+  var inner=rows.map(function(c){
+    var sub=[fmtTime(c.start_time)+(c.end_time?' – '+fmtTime(c.end_time):''), (c.age_group||c.level||'')].filter(Boolean).join(' · ');
+    return '<div class="row"><div class="dow">'+esc(days(c.days_of_week)||'—')+'</div>'+
+      '<div style="flex:1"><div class="rtitle">'+esc(c.name)+'</div><div class="rsub">'+esc(sub)+'</div></div>'+
+      '<a class="book" href="book.html?slug='+encodeURIComponent(p.slug)+'">Book</a></div>';
+  }).join('');
+  return '<section id="schedule"><div class="sechead"><span class="seclabel">Weekly Schedule</span><a href="classes.html?slug='+encodeURIComponent(p.slug)+'">All classes</a></div>'+inner+'</section>';
+}
+
+function renderPlans(p){
+  var rows=p.plans; if(!rows||!rows.length) return '';
+  var inner=rows.map(function(m){
+    var right = (m.price!=null) ? '<div class="price">'+money(m.price)+'<span class="per">'+per(m)+'</span></div>' : '<div class="price" style="font-size:13px;color:var(--muted)">Contact</div>';
+    var sub=[m.program_name,m.age_group].filter(Boolean).join(' · ') || m.public_headline || '';
+    return '<div class="plan"><div>'+(m.featured?'<span class="badge">Most popular</span><br>':'')+
+      '<div class="rtitle" style="font-size:15px">'+esc(m.name)+'</div>'+
+      (sub?'<div class="rsub">'+esc(sub)+'</div>':'')+
+      (m.public_blurb?'<div class="rsub" style="margin-top:4px">'+esc(m.public_blurb)+'</div>':'')+
+      '</div><div>'+right+'<div style="text-align:right;margin-top:4px"><a style="font-size:11px;color:var(--accent);font-weight:600" href="join.html?slug='+encodeURIComponent(p.slug)+'">Join</a></div></div></div>';
+  }).join('');
+  return '<section id="plans"><div class="sechead"><span class="seclabel">Programs &amp; Pricing</span></div>'+inner+'</section>';
+}
+
+function renderEvents(p){
+  var rows=p.events; if(!rows||!rows.length) return '';
+  var inner=rows.map(function(e){
+    var d=e.event_date?new Date(e.event_date+'T00:00:00'):null;
+    var dd=d?d.getDate():'', dm=d?MON[d.getMonth()]:'';
+    var sub=[e.start_time?fmtTime(e.start_time):'', e.location||''].filter(Boolean).join(' · ');
+    return '<div class="evt"><div class="d"><div class="dd">'+esc(dd)+'</div><div class="dm">'+esc(dm)+'</div></div>'+
+      '<div style="flex:1"><div class="rtitle">'+esc(e.title)+'</div>'+(sub?'<div class="rsub">'+esc(sub)+'</div>':'')+'</div>'+
+      (e.public_signup_enabled?'<a class="book" href="event.html?id='+encodeURIComponent(e.id)+'">RSVP</a>':'')+'</div>';
+  }).join('');
+  return '<section id="events"><div class="sechead"><span class="seclabel">Upcoming Events</span></div>'+inner+'</section>';
+}
+
+function renderInstructors(p){
+  var rows=p.instructors; if(!rows||!rows.length) return '';
+  var cards=rows.map(function(i){
+    var nm=[i.first_name,i.last_name].filter(Boolean).join(' ');
+    var ava=i.photo_url?'<div class="ava" style="background-image:url('+esc(i.photo_url)+')"></div>':'<div class="ava">'+esc(initials(i.first_name,i.last_name))+'</div>';
+    return '<div class="c">'+ava+'<div class="rtitle" style="font-size:13px">'+esc(nm)+'</div>'+(i.specialties?'<div class="rsub">'+esc(i.specialties)+'</div>':'')+'</div>';
+  }).join('');
+  return '<section id="instructors" style="background:transparent;border:0;padding:0"><div class="sechead"><span class="seclabel">Instructors</span></div><div class="inst">'+cards+'</div></section>';
+}
+
+function renderLocation(p){
+  var l=p.location; if(!l) return '';
+  var line1=l.address||'', line2=[l.city,l.state,l.zip].filter(Boolean).join(', ');
+  var q=encodeURIComponent([line1,line2].filter(Boolean).join(', '));
+  var maps='https://www.google.com/maps/search/?api=1&query='+q;
+  return '<section id="location"><div class="sechead"><span class="seclabel">Location</span>'+(q?'<a href="'+maps+'" target="_blank" rel="noopener">Directions</a>':'')+'</div>'+
+    (line1?'<div class="rtitle">'+esc(line1)+'</div>':'')+
+    (line2?'<div class="rsub" style="margin-top:2px">'+esc(line2)+'</div>':'')+
+    (l.phone?'<div class="rsub" style="margin-top:6px"><a href="tel:'+esc(String(l.phone).replace(/[^+\d]/g,''))+'" style="color:var(--accent);font-weight:600">'+esc(l.phone)+'</a></div>':'')+
+  '</section>';
+}
+
+function renderSocial(p){
+  var s=p.social||{}; var items=[];
+  if(s.instagram) items.push(['Instagram',s.instagram]);
+  if(s.tiktok) items.push(['TikTok',s.tiktok]);
+  if(s.facebook) items.push(['Facebook',s.facebook]);
+  if(s.website) items.push(['Website',s.website]);
+  if(!items.length) return '';
+  var inner=items.map(function(it){ var u=it[1]; if(!/^https?:/i.test(u)) u='https://'+u; return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(it[0])+'</a>'; }).join('');
+  return '<section id="social"><div class="sechead"><span class="seclabel">Follow Us</span></div><div class="social">'+inner+'</div></section>';
+}
+
+load();
+</script>
+</body>
+</html>

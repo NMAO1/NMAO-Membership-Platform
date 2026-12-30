@@ -640,6 +640,7 @@ setTimeout(function(){if(window.hideBootSplash)window.hideBootSplash();},12000);
     <div class="nav-item" id="nav-analytics" onclick="navigate('analytics',this)"><i class="fa-solid fa-chart-line nav-icon"></i> Analytics</div>
 
     <div class="nav-section-label">Account</div>
+    <div class="nav-item" id="nav-schoolpage" onclick="navigate('schoolpage',this)"><i class="fa-solid fa-globe nav-icon"></i> School Page</div>
     <div class="nav-item" id="nav-shareembed" onclick="navigate('shareembed',this)"><i class="fa-solid fa-share-nodes nav-icon"></i> Share &amp; Embed</div>
     <div class="nav-item" id="nav-settings" onclick="navigate('settings',this)"><i class="fa-solid fa-gear nav-icon"></i> Settings</div>
     <div class="nav-item" id="nav-billing"  onclick="navigate('billing',this)"><i class="fa-solid fa-file-invoice-dollar nav-icon"></i> Billing</div>
@@ -1743,6 +1744,15 @@ setTimeout(function(){if(window.hideBootSplash)window.hideBootSplash();},12000);
     </div>
 
     <!-- ═══════════════ §PAGE-GROWTH ═══════════════ -->
+    <div class="page" id="page-schoolpage">
+      <div class="content-heading">
+        <h2>School Page</h2>
+        <div class="rule-h"></div>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);font-style:italic;margin-bottom:1.25rem">Your public, link-in-bio page &mdash; schedule, programs, instructors, and a free-trial button, filled in from your data. Choose what the world sees.</p>
+      <div id="spRoot"></div>
+    </div>
+
     <div class="page" id="page-growth">
       <div class="content-heading"><h2>Growth Engine</h2><div class="rule-h"></div></div>
       <p style="font-size:0.85rem;color:var(--muted);font-style:italic;margin-bottom:1.25rem">NMAO promotes your school to bring in new students &mdash; and this is where you see exactly what it produces.</p>
@@ -5940,7 +5950,7 @@ function navigate(page,el){
   document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
   var t=document.getElementById('page-'+page); if(t) t.classList.add('active');
   if(el){el.classList.add('active');}else{var navEl=document.getElementById('nav-'+page);if(navEl)navEl.classList.add('active');}
-  var titles={home:'Dashboard',schedule:"Today's Schedule",classes:'All Classes',sessions:'Sessions',events:'Events',polls:'Polls',programs:'Programs',belts:'Belt Systems',belttests:'Belt Tests',memberships:'Memberships',members:'Members',leads:'Leads',families:'Families',instructors:'Instructors',retail:'Retail',payments:'Payments',communications:'Communications',analytics:'Analytics',settings:'Settings',billing:'Billing',shareembed:'Share & Embed',integrations:'Integrations',growth:'Growth Engine'};
+  var titles={home:'Dashboard',schedule:"Today's Schedule",classes:'All Classes',sessions:'Sessions',events:'Events',polls:'Polls',programs:'Programs',belts:'Belt Systems',belttests:'Belt Tests',memberships:'Memberships',members:'Members',leads:'Leads',families:'Families',instructors:'Instructors',retail:'Retail',payments:'Payments',communications:'Communications',analytics:'Analytics',settings:'Settings',billing:'Billing',schoolpage:'School Page',shareembed:'Share & Embed',integrations:'Integrations',growth:'Growth Engine'};
   document.getElementById('pageTitle').textContent=titles[page]||page;
   // §TAB-TITLE — browser tab reads "School · Section"
   try{ var _sn=(typeof schoolData!=='undefined'&&schoolData&&schoolData.name)?schoolData.name:'NMAO'; document.title=_sn+' · '+(titles[page]||page); }catch(_e){}
@@ -5962,7 +5972,90 @@ if(page==='sessions')    { renderSessionTypes(); renderSessionPacks(); }
   if(page==='payments') { loadPaymentsLedger(); }
   if(page==='billing')  { if(window.renderAccreditationCard) renderAccreditationCard(); }
   if(page==='polls')    { if(window.renderPolls) renderPolls(); }
+  if(page==='schoolpage'){ if(window.renderSchoolPageTab) renderSchoolPageTab(); }
 }
+
+// ── §SSP-P1 — Smart School Page control tab ─────────────────────────────────
+function spTog(on,oc){return '<label class="toggle-switch"><input type="checkbox" '+(on?'checked':'')+' onchange="'+oc+'"><span class="toggle-slider"></span></label>';}
+function spSel(val,opts,oc){var o=opts.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===val?' selected':'')+'>'+x[1]+'</option>';}).join('');return '<select onchange="'+oc+'" style="background:#1b1b20;color:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.4rem 0.6rem;font:inherit">'+o+'</select>';}
+function spField(l,c){return '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.6rem;font-size:0.9rem;color:var(--muted)"><span>'+l+'</span>'+c+'</div>';}
+function spSection(key,label,on,body){return '<div style="border:1px solid var(--border);border-radius:12px;padding:0.9rem 1rem;margin-bottom:0.7rem"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:600;color:var(--white)">'+label+'</div>'+spTog(on,"spSetSection('"+key+"','on',this.checked)")+'</div>'+(body?'<div>'+body+'</div>':'')+'</div>';}
+function spItemRow(label,checked,oc,sub){return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0;border-top:1px solid var(--border);gap:0.8rem"><div style="min-width:0"><div style="font-size:0.9rem;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+label+'</div>'+(sub?'<div style="font-size:0.78rem;color:var(--muted)">'+sub+'</div>':'')+'</div>'+spTog(checked,oc)+'</div>';}
+function spGet(k,f,dv){var s=(window.__spCfg&&window.__spCfg.sections&&window.__spCfg.sections[k])||{};return (f in s)?s[f]:dv;}
+function spEscAttr(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');}
+
+window.renderSchoolPageTab=async function(){
+  var root=document.getElementById('spRoot'); if(!root) return;
+  root.innerHTML='<div style="color:var(--muted);font-size:0.9rem"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading…</div>';
+  var r; try{ r=await sb.rpc('page_config_get'); }catch(e){ r={error:e}; }
+  if(!r||r.error||!r.data||!r.data.ok){ root.innerHTML='<div style="color:var(--muted)">Couldn\'t load your page settings.</div>'; return; }
+  window.__spData=r.data; window.__spCfg=r.data.config||{}; if(!window.__spCfg.sections)window.__spCfg.sections={};
+  spRenderUI(); spLoadItems();
+};
+
+function spRenderUI(){
+  var d=window.__spData, cfg=window.__spCfg, root=document.getElementById('spRoot'); if(!root) return;
+  var live=cfg.status==='live';
+  var prev='https://app.nmao.us/s.html?slug='+encodeURIComponent(d.slug||'');
+  var status='<div style="border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem">'+
+    '<div><div style="display:inline-flex;align-items:center;gap:0.45rem;font-weight:700;color:'+(live?'#5A9A6A':'var(--muted)')+'"><span style="width:8px;height:8px;border-radius:50%;background:'+(live?'#5A9A6A':'#888')+'"></span>'+(live?'Live':'Draft')+'</div>'+
+    '<div style="font-size:0.85rem;color:var(--muted);margin-top:0.3rem">'+(live?('<a href="'+prev+'" target="_blank" rel="noopener" style="color:var(--gold)">'+spEscAttr(d.public_url||prev)+'</a>'):'Not published yet')+'</div></div>'+
+    '<div style="display:flex;gap:0.5rem">'+
+      '<button class="panel-action" style="background:transparent;border:1px solid var(--border);color:var(--white)" onclick="window.open('+JSON.stringify(prev)+',\'_blank\')"><i class="fa-solid fa-eye"></i> Preview</button>'+
+      '<button class="panel-action" onclick="spPublish('+(!live)+')">'+(live?'Unpublish':'Publish')+'</button>'+
+    '</div></div>';
+  var banner='<div style="display:flex;gap:0.6rem;background:color-mix(in srgb,#5A9A6A 14%,transparent);border:1px solid color-mix(in srgb,#5A9A6A 35%,transparent);border-radius:11px;padding:0.75rem 0.9rem;margin-bottom:1rem;font-size:0.85rem;color:var(--white);line-height:1.5"><i class="fa-solid fa-circle-check" style="color:#5A9A6A;margin-top:2px"></i><div>Your page fills in from your existing data. Turn off anything you don\'t want public &mdash; members-only and draft items are hidden automatically.</div></div>';
+  var cta='<div style="border:1px solid var(--border);border-radius:12px;padding:0.9rem 1rem;margin-bottom:0.7rem;display:flex;justify-content:space-between;align-items:center"><div style="font-weight:600;color:var(--white)">Primary button</div>'+spSel(cfg.cta_action||'book_trial',[['book_trial','Book a Free Trial'],['contact','Contact Us'],['waitlist','Join the Waitlist']],"spSetCta(this.value)")+'</div>';
+  var secSchedule=spSection('schedule','Schedule',spGet('schedule','on',true),
+    spField('Show',spSel(spGet('schedule','mode','week'),[['week','This week'],['trial','Trial-eligible'],['all','All classes']],"spSetSection('schedule','mode',this.value)"))+
+    spField('Hide full classes',spTog(spGet('schedule','hide_full',true),"spSetSection('schedule','hide_full',this.checked)"))+
+    '<div id="spClasses" style="margin-top:0.5rem"></div>');
+  var secPlans=spSection('plans','Programs &amp; Pricing',spGet('plans','on',true),
+    spField('Show prices',spTog(spGet('plans','show_price',true),"spSetSection('plans','show_price',this.checked)"))+
+    '<div id="spPlans" style="margin-top:0.5rem"></div>');
+  var secEvents=spSection('events','Events',spGet('events','on',true),'<div style="font-size:0.8rem;color:var(--muted);margin-top:0.4rem">Public events show automatically. Members-only events stay hidden.</div>');
+  var secInstr=spSection('instructors','Instructors',spGet('instructors','on',true),
+    spField('Show photos',spTog(spGet('instructors','show_photos',true),"spSetSection('instructors','show_photos',this.checked)"))+
+    '<div id="spInstructors" style="margin-top:0.5rem"></div>');
+  var secStats=spSection('stats','Stats',spGet('stats','on',true),
+    spField('Member count',spTog(spGet('stats','member_count',false),"spSetSection('stats','member_count',this.checked)"))+
+    spField('Years teaching',spTog(spGet('stats','years',true),"spSetSection('stats','years',this.checked)")));
+  var secLoc=spSection('location','Location &amp; hours',spGet('location','on',true),
+    spField('Address',spSel(spGet('location','address','exact'),[['exact','Exact'],['neighborhood','Neighborhood']],"spSetSection('location','address',this.value)"))+
+    spField('Show phone',spTog(spGet('location','show_phone',true),"spSetSection('location','show_phone',this.checked)")));
+  var soc=cfg.social||{};
+  function sIn(k,ph){return '<input type="text" value="'+spEscAttr(soc[k]||'')+'" placeholder="'+ph+'" onchange="spSetSocial(\''+k+'\',this.value)" style="width:100%;box-sizing:border-box;margin-top:0.4rem;background:#1b1b20;color:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.6rem;font:inherit">';}
+  var secSocial=spSection('social','Social',spGet('social','on',true),
+    sIn('instagram','Instagram URL')+sIn('tiktok','TikTok URL')+sIn('facebook','Facebook URL')+sIn('website','Website URL'));
+  root.innerHTML=status+banner+cta+secSchedule+secPlans+secEvents+secInstr+secStats+secLoc+secSocial;
+}
+
+async function spLoadItems(){
+  try{
+    var ins=await sb.from('instructors').select('id,first_name,last_name,public_on_page').eq('school_id',SID).eq('active',true).order('last_name');
+    var el=document.getElementById('spInstructors');
+    if(el){ var rows=(ins.data||[]); el.innerHTML=rows.length?rows.map(function(i){var nm=((i.first_name||'')+' '+(i.last_name||'')).trim()||'Instructor';return spItemRow(nm,i.public_on_page!==false,"spToggleItem('instructors','"+i.id+"','public_on_page',this.checked)");}).join(''):'<div style="font-size:0.8rem;color:var(--muted)">No active instructors.</div>'; }
+  }catch(e){}
+  try{
+    var pl=await sb.from('memberships').select('id,name,price,public_join_enabled').eq('school_id',SID).eq('active',true).order('name');
+    var el2=document.getElementById('spPlans');
+    if(el2){ var r2=(pl.data||[]); el2.innerHTML=r2.length?r2.map(function(m){return spItemRow(m.name||'Plan',!!m.public_join_enabled,"spToggleItem('memberships','"+m.id+"','public_join_enabled',this.checked)",(m.price!=null?('$'+m.price):''));}).join(''):'<div style="font-size:0.8rem;color:var(--muted)">No plans yet.</div>'; }
+  }catch(e){}
+  try{
+    var cl=await sb.from('classes').select('id,name,public_booking_enabled').eq('school_id',SID).eq('active',true).order('name');
+    var el3=document.getElementById('spClasses');
+    if(el3){ var r3=(cl.data||[]); el3.innerHTML=r3.length?r3.map(function(c){return spItemRow(c.name||'Class',!!c.public_booking_enabled,"spToggleItem('classes','"+c.id+"','public_booking_enabled',this.checked)");}).join(''):'<div style="font-size:0.8rem;color:var(--muted)">No classes yet.</div>'; }
+  }catch(e){}
+}
+
+function spSetSection(k,f,v){ if(!window.__spCfg.sections[k])window.__spCfg.sections[k]={}; window.__spCfg.sections[k][f]=v; spSaveConfig(); }
+function spSetCta(v){ window.__spCfg.cta_action=v; spSaveConfig(); }
+function spSetSocial(k,v){ if(!window.__spCfg.social)window.__spCfg.social={}; window.__spCfg.social[k]=v; spSaveConfig(); }
+var __spSaveT=null;
+function spSaveConfig(){ clearTimeout(__spSaveT); __spSaveT=setTimeout(async function(){ try{ await sb.rpc('page_config_save',{p:{sections:window.__spCfg.sections,cta_action:window.__spCfg.cta_action,social:window.__spCfg.social}}); if(window.toast)toast('Page updated'); }catch(e){} },500); }
+async function spPublish(makeLive){ try{ var r=await sb.rpc('page_set_status',{p_status:makeLive?'live':'draft'}); if(r&&!r.error){ window.__spCfg.status=makeLive?'live':'draft'; spRenderUI(); spLoadItems(); if(window.toast)toast(makeLive?'Page published':'Page unpublished'); } }catch(e){} }
+async function spToggleItem(table,id,col,checked){ try{ var o={}; o[col]=checked; await sb.from(table).update(o).eq('id',id).eq('school_id',SID); }catch(e){} }
+window.spSetSection=spSetSection; window.spSetCta=spSetCta; window.spSetSocial=spSetSocial; window.spPublish=spPublish; window.spToggleItem=spToggleItem;
 
 // ── §PAYMENTS LEDGER + DISCOUNT REVIEW ──────────────────────────────────────
 async function renderAccreditationCard(){
