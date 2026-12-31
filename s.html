@@ -11,6 +11,8 @@
 <style>
   :root{
     --ink:#16181D; --bone:#FAF8F4; --card:#FFFFFF; --accent:#C23B2E;
+    --accentink:#C23B2E; --ctatext:#ffffff;
+    --herotext:#F3F0EA; --heromuted:#9A958B; --heroline:#3A3D44;
     --gold:#B8902A; --green:#2E7D46; --text:#23262C; --muted:#6C7177; --line:#E8E3DA;
     --disp:'Oswald',system-ui,sans-serif; --body:'Hanken Grotesk',system-ui,sans-serif;
   }
@@ -18,14 +20,15 @@
   body{margin:0;background:var(--ink);font-family:var(--body);color:var(--text);-webkit-font-smoothing:antialiased}
   a{color:inherit;text-decoration:none}
   .wrap{max-width:440px;margin:0 auto;background:var(--bone);min-height:100vh}
-  .hero{background:var(--ink);color:#F3F0EA;padding:22px 20px 24px}
-  .eyebrow{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#B9B4A9;font-weight:600}
+  .hero{background:var(--ink);color:var(--herotext);padding:22px 20px 24px}
+  .herologo{display:block;height:46px;width:auto;max-width:170px;object-fit:contain;margin-bottom:12px}
+  .eyebrow{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--heromuted);font-weight:600}
   h1{font-family:var(--disp);font-weight:700;font-size:clamp(28px,8vw,36px);line-height:1.02;letter-spacing:.01em;text-transform:uppercase;margin:14px 0 0;text-wrap:balance}
-  .tag{color:#C9C4B8;font-size:15px;margin-top:8px}
-  .loc{display:flex;align-items:center;gap:6px;color:#9A958B;font-size:13px;margin-top:9px}
-  .cta{display:block;background:var(--accent);color:#fff;text-align:center;font-weight:700;font-size:16px;padding:14px;border-radius:12px;margin-top:17px}
+  .tag{color:var(--herotext);opacity:.82;font-size:15px;margin-top:8px}
+  .loc{display:flex;align-items:center;gap:6px;color:var(--heromuted);font-size:13px;margin-top:9px}
+  .cta{display:block;background:var(--accent);color:var(--ctatext);text-align:center;font-weight:700;font-size:16px;padding:14px;border-radius:12px;margin-top:17px}
   .cta2{display:flex;gap:9px;margin-top:9px}
-  .cta2 a{flex:1;text-align:center;border:1px solid #3A3D44;color:#E7E3DB;font-weight:600;font-size:14px;padding:11px;border-radius:10px}
+  .cta2 a{flex:1;text-align:center;border:1px solid var(--heroline);color:var(--herotext);font-weight:600;font-size:14px;padding:11px;border-radius:10px}
   .stats{display:flex;background:var(--card);border-bottom:1px solid var(--line)}
   .stats .s{flex:1;text-align:center;padding:13px 4px}
   .stats .s+.s{border-left:1px solid var(--line)}
@@ -35,13 +38,13 @@
   section{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px}
   .seclabel{font-family:var(--disp);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
   .sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px}
-  .sechead a{font-size:12px;color:var(--accent);font-weight:600}
+  .sechead a{font-size:12px;color:var(--accentink);font-weight:600}
   .row{display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid var(--line)}
   .row:first-of-type{border-top:0}
   .dow{font-family:var(--disp);font-weight:600;font-size:12px;width:52px;color:var(--text);letter-spacing:.02em}
   .rtitle{font-weight:600;font-size:14px}
   .rsub{font-size:12px;color:var(--muted)}
-  .book{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+  .book{font-size:12px;font-weight:700;color:var(--accentink);white-space:nowrap}
   .plan{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .plan+.plan{margin-top:9px}
   .plan .price{font-family:var(--disp);font-weight:700;font-size:18px;text-align:right;white-space:nowrap}
@@ -50,7 +53,7 @@
   .evt{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
   .evt:first-of-type{border-top:0}
   .evt .d{text-align:center;width:44px}
-  .evt .dd{font-family:var(--disp);font-weight:700;font-size:20px;color:var(--accent);line-height:1}
+  .evt .dd{font-family:var(--disp);font-weight:700;font-size:20px;color:var(--accentink);line-height:1}
   .evt .dm{font-size:10px;color:var(--muted);text-transform:uppercase}
   .inst{display:flex;gap:9px;flex-wrap:wrap}
   .inst .c{flex:1 1 calc(50% - 5px);min-width:120px;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
@@ -98,9 +101,44 @@ function fail(msg){
   document.getElementById('wrap').innerHTML='<div class="state"><h2>'+esc(msg)+'</h2><p style="font-size:13px;color:#9A958B">Powered by NMAO</p></div>';
 }
 
+// ---- Brand theming (§SSP-BRAND) --------------------------------------
+// Maps the school's dashboard Brand settings onto the hub facade. The body
+// stays on high-contrast neutrals for legibility; the brand drives the hero
+// ground, logo, accent and font. Accent/bg are luminance-checked so ANY
+// color a school picks stays readable (no white-on-pale CTA, no pale link
+// on white card, no light text on a light hero).
+function _rgb(h){ h=String(h||'').trim().replace(/^#/,''); if(h.length===3)h=h.split('').map(function(c){return c+c;}).join(''); if(!/^[0-9a-fA-F]{6}$/.test(h))return null; return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+function _lum(c){ var a=c.map(function(v){ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); }); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
+function _rgbStr(c){ return 'rgb('+c[0]+','+c[1]+','+c[2]+')'; }
+function applyBrand(id){
+  var root=document.documentElement.style;
+  var b=id.brand||{};
+  // Accent (fills: CTA background, etc.)
+  var accentHex=id.accent||b.accent||'#C23B2E';
+  var ac=_rgb(accentHex)||[194,59,46];
+  root.setProperty('--accent', accentHex);
+  // CTA text: dark on a light accent, white on a dark accent.
+  root.setProperty('--ctatext', _lum(ac)>0.55?'#16181D':'#ffffff');
+  // Accent-as-text on white cards: darken a too-light accent until legible.
+  var ink=ac.slice(); var guard=0;
+  while(_lum(ink)>0.40 && guard<24){ ink=ink.map(function(v){return Math.round(v*0.86);}); guard++; }
+  root.setProperty('--accentink', _rgbStr(ink));
+  // Hero ground from the school's background color; auto-contrast its text.
+  var bc=_rgb(b.bg);
+  if(bc){
+    root.setProperty('--ink', b.bg);
+    var dark=_lum(bc)<0.5;
+    root.setProperty('--herotext', dark?'#F5F2EC':'#16181D');
+    root.setProperty('--heromuted', dark?'rgba(245,242,236,0.60)':'rgba(22,24,29,0.58)');
+    root.setProperty('--heroline', dark?'rgba(255,255,255,0.22)':'rgba(0,0,0,0.16)');
+  }
+  // Font preference from the dashboard; falls back to the hub body face.
+  if(b.font_family){ root.setProperty('--body', "'"+String(b.font_family).replace(/['"\\;]/g,'')+"', 'Hanken Grotesk', system-ui, sans-serif"); }
+}
+
 function render(p){
   var id=p.identity||{}, order=p.section_order||['schedule','plans','events','instructors','location','social'];
-  document.documentElement.style.setProperty('--accent', id.accent||'#C23B2E');
+  applyBrand(id);
   document.title=(id.name||'School')+' · NMAO';
 
   var sealRow='';
@@ -112,10 +150,11 @@ function render(p){
   var bookUrl='book.html?slug='+encodeURIComponent(p.slug);
   var ctaLabel=id.cta_action==='contact'?'Contact Us':(id.cta_action==='waitlist'?'Join the Waitlist':'Book a Free Trial');
 
-  var hero='<div class="hero">'+sealRow+
+  var logoRow=id.logo_url?'<img class="herologo" src="'+esc(id.logo_url)+'" alt="'+esc(id.name||'')+' logo" />':'';
+  var hero='<div class="hero">'+logoRow+sealRow+
     '<h1>'+esc(id.name||'')+'</h1>'+
     (id.tagline?'<div class="tag">'+esc(id.tagline)+'</div>':'')+
-    (loc?'<div class="loc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z" stroke="#9A958B" stroke-width="1.7"/><circle cx="12" cy="10" r="2.4" stroke="#9A958B" stroke-width="1.7"/></svg>'+esc(loc)+'</div>':'')+
+    (loc?'<div class="loc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.7"/></svg>'+esc(loc)+'</div>':'')+
     '<a class="cta" href="'+esc(bookUrl)+'">'+ctaLabel+'</a>'+
     '<div class="cta2">'+
       ((p.location&&p.location.phone)?'<a href="tel:'+esc(String(p.location.phone).replace(/[^+\d]/g,''))+'">Call</a>':'')+
@@ -136,9 +175,12 @@ function render(p){
   blocks.instructors=renderInstructors(p);
   blocks.location=renderLocation(p);
   blocks.social=renderSocial(p);
+  blocks.google=renderGoogle(p);
 
   var body='';
   order.forEach(function(k){ if(blocks[k]) body+=blocks[k]; });
+  // google isn't in the stored section_order yet; place it before social if present
+  if(blocks.google && order.indexOf('google')<0) body+=blocks.google;
 
   var foot='<div class="foot">'+
     (id.accredited?'<div class="seal"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 1.8 3 .2.9 2.9 2.2 2-1 2.8 1 2.8-2.2 2-.9 2.9-3 .2L12 22l-2.4-1.8-3-.2-.9-2.9-2.2-2 1-2.8-1-2.8 2.2-2 .9-2.9 3-.2z" fill="var(--gold)"/></svg> NMAO Accredited</div>':'')+
@@ -167,7 +209,7 @@ function renderPlans(p){
       '<div class="rtitle" style="font-size:15px">'+esc(m.name)+'</div>'+
       (sub?'<div class="rsub">'+esc(sub)+'</div>':'')+
       (m.public_blurb?'<div class="rsub" style="margin-top:4px">'+esc(m.public_blurb)+'</div>':'')+
-      '</div><div>'+right+'<div style="text-align:right;margin-top:4px"><a style="font-size:11px;color:var(--accent);font-weight:600" href="join.html?slug='+encodeURIComponent(p.slug)+'">Join</a></div></div></div>';
+      '</div><div>'+right+'<div style="text-align:right;margin-top:4px"><a style="font-size:11px;color:var(--accentink);font-weight:600" href="join.html?slug='+encodeURIComponent(p.slug)+'">Join</a></div></div></div>';
   }).join('');
   return '<section id="plans"><div class="sechead"><span class="seclabel">Programs &amp; Pricing</span></div>'+inner+'</section>';
 }
@@ -203,7 +245,7 @@ function renderLocation(p){
   return '<section id="location"><div class="sechead"><span class="seclabel">Location</span>'+(q?'<a href="'+maps+'" target="_blank" rel="noopener">Directions</a>':'')+'</div>'+
     (line1?'<div class="rtitle">'+esc(line1)+'</div>':'')+
     (line2?'<div class="rsub" style="margin-top:2px">'+esc(line2)+'</div>':'')+
-    (l.phone?'<div class="rsub" style="margin-top:6px"><a href="tel:'+esc(String(l.phone).replace(/[^+\d]/g,''))+'" style="color:var(--accent);font-weight:600">'+esc(l.phone)+'</a></div>':'')+
+    (l.phone?'<div class="rsub" style="margin-top:6px"><a href="tel:'+esc(String(l.phone).replace(/[^+\d]/g,''))+'" style="color:var(--accentink);font-weight:600">'+esc(l.phone)+'</a></div>':'')+
   '</section>';
 }
 
@@ -216,6 +258,29 @@ function renderSocial(p){
   if(!items.length) return '';
   var inner=items.map(function(it){ var u=it[1]; if(!/^https?:/i.test(u)) u='https://'+u; return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(it[0])+'</a>'; }).join('');
   return '<section id="social"><div class="sechead"><span class="seclabel">Follow Us</span></div><div class="social">'+inner+'</div></section>';
+}
+
+function gstars(r){ r=Number(r)||0; var full=Math.round(r); var s=''; for(var i=1;i<=5;i++){ s+='<span style="color:'+(i<=full?'#FBBC04':'#D8D3C9')+'">★</span>'; } return s; }
+function googleMark(){ return '<svg width="20" height="20" viewBox="0 0 48 48" aria-label="Google" style="flex-shrink:0"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.4-4.6 7.1l7.1 5.5c4.2-3.9 6.6-9.6 6.6-16.1z"/><path fill="#FBBC05" d="M10.5 28.3c-.5-1.4-.8-2.9-.8-4.3s.3-3 .8-4.3l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.4l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.3 0 11.6-2.1 15.5-5.7l-7.1-5.5c-2 1.3-4.6 2.2-8.4 2.2-6.3 0-11.6-3.7-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>'; }
+function renderGoogle(p){
+  var g=p.google; if(!g||g.rating==null) return '';
+  var head='<div class="sechead"><span class="seclabel">Google Reviews</span>'+(g.maps_uri?'<a href="'+esc(g.maps_uri)+'" target="_blank" rel="noopener noreferrer">View on Google</a>':'')+'</div>';
+  var summary='<div class="row" style="align-items:center;gap:12px">'+
+    '<div style="font-size:30px;font-weight:700;line-height:1">'+esc(String(g.rating))+'</div>'+
+    '<div style="flex:1"><div style="font-size:15px;letter-spacing:1px">'+gstars(g.rating)+'</div>'+
+    '<div class="rsub">'+(g.rating_count!=null?esc(String(g.rating_count))+' Google reviews':'Google rating')+'</div></div>'+
+    googleMark()+'</div>';
+  var revs='';
+  if(g.reviews && g.reviews.length){
+    revs=g.reviews.map(function(rv){
+      var txt=esc(rv.text||''); if(txt.length>280) txt=txt.slice(0,280)+'…';
+      return '<div class="row" style="display:block">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="rtitle" style="font-size:14px">'+esc(rv.author||'Google user')+'</div><div style="font-size:12px;letter-spacing:.5px;white-space:nowrap">'+gstars(rv.rating)+'</div></div>'+
+        (rv.relative_time?'<div class="rsub" style="margin:2px 0 4px">'+esc(rv.relative_time)+'</div>':'')+
+        (txt?'<div style="font-size:13px;line-height:1.5">'+txt+'</div>':'')+'</div>';
+    }).join('');
+  }
+  return '<section id="google">'+head+summary+revs+'<div class="rsub" style="margin-top:8px;font-size:11px">Reviews from Google</div></section>';
 }
 
 load();
